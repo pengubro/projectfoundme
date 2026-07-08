@@ -1,0 +1,564 @@
+'use client'
+import { useState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase'
+import XPenguLogo from '@/components/xPenguLogo.js'
+import { Upload, Video, FileText, Tag, Crown, CheckCircle, AlertCircle, X } from 'lucide-react'
+
+export default function SubmitPage() {
+  const router = useRouter()
+  const supabase = createClient()
+  const fileInputRef = useRef(null)
+  const thumbInputRef = useRef(null)
+
+  const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [step, setStep] = useState('form') // 'form' | 'uploading' | 'success' | 'error'
+  const [error, setError] = useState('')
+
+  // Form state
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [categoryId, setCategoryId] = useState('')
+  const [videoFile, setVideoFile] = useState(null)
+  const [thumbFile, setThumbFile] = useState(null)
+  const [videoPreview, setVideoPreview] = useState(null)
+  const [thumbPreview, setThumbPreview] = useState(null)
+  const [duration, setDuration] = useState(0)
+  const [dragOver, setDragOver] = useState(false)
+
+  // Auth check
+  useEffect(() => {
+    const init = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { router.push('/login'); return }
+      setUser(user)
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single()
+      if (profile) setProfile(profile)
+      const { data: cats } = await supabase
+        .from('categories')
+        .select('id, name')
+        .order('name')
+      if (cats) setCategories(cats)
+    }
+    init()
+  }, [])
+
+  const handleVideoSelect = (file) => {
+    if (!file || !file.type.startsWith('video/')) {
+      setError('Please select a valid video file.')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024 * 1024) {
+      setError('Video must be under 2GB.')
+      return
+    }
+    setVideoFile(file)
+    setError('')
+    const url = URL.createObjectURL(file)
+    setVideoPreview(url)
+    // Get duration
+    const vid = document.createElement('video')
+    vid.src = url
+    vid.onloadedmetadata = () => setDuration(Math.round(vid.duration))
+  }
+
+  const handleThumbSelect = (file) => {
+    if (!file || !file.type.startsWith('image/')) {
+      setError('Please select a valid image for the thumbnail.')
+      return
+    }
+    setThumbFile(file)
+    setThumbPreview(URL.createObjectURL(file))
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    setDragOver(false)
+    const file = e.dataTransfer.files[0]
+    if (file) handleVideoSelect(file)
+  }
+
+  // Upload file to R2 via our API route
+  const uploadToR2 = async (file, folder) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('folder', folder)
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      body: formData,
+    })
+    if (!res.ok) throw new Error('Upload failed')
+    const { url } = await res.json()
+    return url
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+
+    if (!videoFile) { setError('Please select a video file.'); return }
+    if (!title.trim()) { setError('Please enter a title.'); return }
+    if (!categoryId) { setError('Please select a category.'); return }
+
+    setStep('uploading')
+    setLoading(true)
+
+    try {
+      // Upload video
+      setUploadProgress(10)
+      const fileUrl = await uploadToR2(videoFile, 'videos')
+      setUploadProgress(70)
+
+      // Upload thumbnail if provided
+      let thumbnailUrl = ''
+      if (thumbFile) {
+        thumbnailUrl = await uploadToR2(thumbFile, 'thumbnails')
+      }
+      setUploadProgress(90)
+
+      // Insert into Supabase
+      const { error: dbError } = await supabase.from('videos').insert({
+        title: title.trim(),
+        description: description.trim(),
+        file_url: fileUrl,
+        video_url: fileUrl,
+        thumbnail_url: thumbnailUrl,
+        duration_seconds: duration,
+        category_id: categoryId,
+        submitted_by: user.id,
+        status: 'pending',
+        is_premium_only: false,
+        is_admin_curated: false,
+      })
+
+      if (dbError) throw new Error(dbError.message)
+
+      setUploadProgress(100)
+      setStep('success')
+    } catch (err) {
+      setError(err.message || 'Something went wrong. Please try again.')
+      setStep('error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Success screen
+  if (step === 'success') {
+    return (
+      <div style={{
+        minHeight: '100vh', background: 'var(--background)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: '2rem',
+      }}>
+        <div style={{ textAlign: 'center', maxWidth: '480px' }}>
+          <div style={{
+            width: '80px', height: '80px', borderRadius: '50%',
+            background: 'rgba(27,175,122,0.12)',
+            border: '2px solid rgba(27,175,122,0.4)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 1.5rem',
+          }}>
+            <CheckCircle size={36} color="#1baf7a" />
+          </div>
+          <h1 style={{
+            fontSize: '1.8rem', fontWeight: 900, color: 'var(--text)',
+            marginBottom: '0.75rem', letterSpacing: '-0.02em',
+          }}>
+            Submitted for review
+          </h1>
+          <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginBottom: '0.75rem' }}>
+            Your video is in the queue. We review every submission manually
+            to make sure it meets the top 1% standard.
+          </p>
+          <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginBottom: '2rem', fontSize: '0.875rem' }}>
+            You'll be notified once it's approved or if we need changes.
+            Most reviews happen within 24-48 hours.
+          </p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+            <button
+              onClick={() => { setStep('form'); setVideoFile(null); setThumbFile(null); setTitle(''); setDescription(''); setCategoryId(''); setVideoPreview(null); setThumbPreview(null) }}
+              style={{
+                padding: '0.875rem 1.5rem', borderRadius: '12px',
+                background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.08)',
+                color: 'var(--text)', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem',
+              }}
+            >
+              Submit Another
+            </button>
+            <button
+              onClick={() => router.push('/')}
+              style={{
+                padding: '0.875rem 1.5rem', borderRadius: '12px',
+                background: 'linear-gradient(135deg, #ff3d3d, #cc2200)',
+                border: 'none', color: '#fff', fontWeight: 700,
+                cursor: 'pointer', fontSize: '0.9rem',
+                boxShadow: '0 8px 24px rgba(255,61,61,0.3)',
+              }}
+            >
+              Back to Home
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'var(--background)', paddingBottom: '4rem' }}>
+
+      {/* Header */}
+      <div style={{
+        borderBottom: '1px solid rgba(255,255,255,0.06)',
+        padding: '2rem 1.5rem 1.5rem',
+        background: 'var(--surface)',
+      }}>
+        <div style={{ maxWidth: '780px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+            <Upload size={18} color="var(--accent)" />
+            <h1 style={{
+              fontSize: '1.4rem', fontWeight: 900, color: 'var(--text)',
+              letterSpacing: '-0.02em',
+            }}>
+              Submit a Video
+            </h1>
+          </div>
+          <p style={{ color: 'var(--text2)', fontSize: '0.875rem', lineHeight: 1.6 }}>
+            Think it's top 1%? Prove it. Every submission is reviewed by us
+            before going live.
+          </p>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: '780px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+
+        {/* Uploading state */}
+        {step === 'uploading' && (
+          <div style={{
+            padding: '3rem', borderRadius: '20px',
+            background: 'var(--surface)',
+            border: '1px solid rgba(255,255,255,0.06)',
+            textAlign: 'center', marginBottom: '2rem',
+          }}>
+            <div style={{ marginBottom: '1.5rem' }}>
+              <div style={{
+                fontSize: '0.8rem', fontWeight: 700, color: 'var(--text2)',
+                textTransform: 'uppercase', letterSpacing: '0.1em',
+                marginBottom: '0.75rem',
+              }}>
+                Uploading... {uploadProgress}%
+              </div>
+              <div style={{
+                height: '6px', background: 'var(--surface2)',
+                borderRadius: '99px', overflow: 'hidden',
+              }}>
+                <div style={{
+                  height: '100%', width: `${uploadProgress}%`,
+                  background: 'linear-gradient(90deg, #ff3d3d, #ff9500)',
+                  borderRadius: '99px',
+                  transition: 'width 0.4s ease',
+                }} />
+              </div>
+            </div>
+            <p style={{ color: 'var(--text2)', fontSize: '0.875rem' }}>
+              {uploadProgress < 70 ? 'Uploading video to secure storage...' :
+               uploadProgress < 90 ? 'Processing thumbnail...' :
+               'Saving to database...'}
+            </p>
+          </div>
+        )}
+
+        {/* Error state */}
+        {(step === 'error' || error) && (
+          <div style={{
+            display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
+            padding: '1rem 1.25rem', borderRadius: '12px', marginBottom: '1.5rem',
+            background: 'rgba(255,61,61,0.08)',
+            border: '1px solid rgba(255,61,61,0.25)',
+          }}>
+            <AlertCircle size={18} color="#ff6b6b" style={{ flexShrink: 0, marginTop: '1px' }} />
+            <div style={{ flex: 1 }}>
+              <p style={{ color: '#ff6b6b', fontSize: '0.875rem', fontWeight: 600 }}>{error}</p>
+            </div>
+            <button onClick={() => { setError(''); setStep('form') }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ff6b6b' }}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+
+          {/* Video upload zone */}
+          <div>
+            <label style={{
+              display: 'block', fontSize: '0.8rem', fontWeight: 700,
+              color: 'var(--text2)', marginBottom: '0.6rem',
+              textTransform: 'uppercase', letterSpacing: '0.08em',
+            }}>
+              Video File *
+            </label>
+
+            {!videoFile ? (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={handleDrop}
+                style={{
+                  border: `2px dashed ${dragOver ? 'var(--accent)' : 'rgba(255,255,255,0.12)'}`,
+                  borderRadius: '16px',
+                  padding: '3rem 2rem',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  background: dragOver ? 'rgba(255,61,61,0.04)' : 'var(--surface)',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,61,61,0.4)'}
+                onMouseLeave={e => { if (!dragOver) e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)' }}
+              >
+                <Video size={36} color="var(--accent)" style={{ marginBottom: '1rem', opacity: 0.7 }} />
+                <p style={{ color: 'var(--text)', fontWeight: 700, marginBottom: '0.4rem' }}>
+                  Drop your video here or click to browse
+                </p>
+                <p style={{ color: 'var(--text2)', fontSize: '0.825rem' }}>
+                  MP4, MOV, AVI, MKV — max 2GB
+                </p>
+              </div>
+            ) : (
+              <div style={{
+                padding: '1rem 1.25rem', borderRadius: '12px',
+                background: 'var(--surface)',
+                border: '1px solid rgba(27,175,122,0.3)',
+                display: 'flex', alignItems: 'center', gap: '0.75rem',
+              }}>
+                <CheckCircle size={20} color="#1baf7a" style={{ flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{
+                    color: 'var(--text)', fontWeight: 600, fontSize: '0.875rem',
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    {videoFile.name}
+                  </p>
+                  <p style={{ color: 'var(--text2)', fontSize: '0.75rem' }}>
+                    {(videoFile.size / 1024 / 1024).toFixed(1)} MB
+                    {duration > 0 && ` • ${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}`}
+                  </p>
+                </div>
+                <button type="button" onClick={() => { setVideoFile(null); setVideoPreview(null) }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)' }}>
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="video/*"
+              style={{ display: 'none' }}
+              onChange={e => handleVideoSelect(e.target.files[0])}
+            />
+          </div>
+
+          {/* Thumbnail upload */}
+          <div>
+            <label style={{
+              display: 'block', fontSize: '0.8rem', fontWeight: 700,
+              color: 'var(--text2)', marginBottom: '0.6rem',
+              textTransform: 'uppercase', letterSpacing: '0.08em',
+            }}>
+              Thumbnail <span style={{ color: 'var(--text2)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional but recommended)</span>
+            </label>
+
+            <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+              {thumbPreview && (
+                <div style={{
+                  width: '160px', flexShrink: 0, aspectRatio: '16/9',
+                  borderRadius: '10px', overflow: 'hidden',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                }}>
+                  <img src={thumbPreview} alt="thumbnail"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => thumbInputRef.current?.click()}
+                style={{
+                  flex: 1, padding: '0.875rem', borderRadius: '12px',
+                  border: '1px dashed rgba(255,255,255,0.12)',
+                  background: 'var(--surface)', cursor: 'pointer',
+                  color: 'var(--text2)', fontSize: '0.875rem', fontWeight: 600,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,61,61,0.4)'}
+                onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'}
+              >
+                <Upload size={15} />
+                {thumbPreview ? 'Change thumbnail' : 'Upload thumbnail'}
+              </button>
+            </div>
+            <input
+              ref={thumbInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={e => handleThumbSelect(e.target.files[0])}
+            />
+          </div>
+
+          {/* Title */}
+          <div>
+            <label style={{
+              display: 'block', fontSize: '0.8rem', fontWeight: 700,
+              color: 'var(--text2)', marginBottom: '0.6rem',
+              textTransform: 'uppercase', letterSpacing: '0.08em',
+            }}>
+              Title *
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              required
+              maxLength={120}
+              placeholder="Give it a title that earns its place in the top 1%"
+              style={{
+                width: '100%', padding: '0.875rem 1rem',
+                background: 'var(--surface)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '12px', color: 'var(--text)',
+                fontSize: '0.95rem', outline: 'none',
+                transition: 'border-color 0.2s',
+              }}
+              onFocus={e => e.target.style.borderColor = 'rgba(255,61,61,0.5)'}
+              onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
+            />
+            <p style={{ fontSize: '0.72rem', color: 'var(--text2)', marginTop: '0.3rem', textAlign: 'right' }}>
+              {title.length}/120
+            </p>
+          </div>
+
+          {/* Description */}
+          <div>
+            <label style={{
+              display: 'block', fontSize: '0.8rem', fontWeight: 700,
+              color: 'var(--text2)', marginBottom: '0.6rem',
+              textTransform: 'uppercase', letterSpacing: '0.08em',
+            }}>
+              Description <span style={{ color: 'var(--text2)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span>
+            </label>
+            <textarea
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              maxLength={500}
+              rows={3}
+              placeholder="Why does this deserve to be in the vault?"
+              style={{
+                width: '100%', padding: '0.875rem 1rem',
+                background: 'var(--surface)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '12px', color: 'var(--text)',
+                fontSize: '0.95rem', outline: 'none', resize: 'vertical',
+                fontFamily: 'inherit', transition: 'border-color 0.2s',
+              }}
+              onFocus={e => e.target.style.borderColor = 'rgba(255,61,61,0.5)'}
+              onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
+            />
+          </div>
+
+          {/* Category */}
+          <div>
+            <label style={{
+              display: 'block', fontSize: '0.8rem', fontWeight: 700,
+              color: 'var(--text2)', marginBottom: '0.6rem',
+              textTransform: 'uppercase', letterSpacing: '0.08em',
+            }}>
+              Category *
+            </label>
+            <select
+              value={categoryId}
+              onChange={e => setCategoryId(e.target.value)}
+              required
+              style={{
+                width: '100%', padding: '0.875rem 1rem',
+                background: 'var(--surface)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '12px', color: categoryId ? 'var(--text)' : 'var(--text2)',
+                fontSize: '0.95rem', outline: 'none', cursor: 'pointer',
+                transition: 'border-color 0.2s',
+              }}
+              onFocus={e => e.target.style.borderColor = 'rgba(255,61,61,0.5)'}
+              onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
+            >
+              <option value="">Select a category</option>
+              {categories.map(cat => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Rules reminder */}
+          <div style={{
+            padding: '1rem 1.25rem', borderRadius: '12px',
+            background: 'rgba(255,61,61,0.05)',
+            border: '1px solid rgba(255,61,61,0.15)',
+          }}>
+            <p style={{
+              fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)',
+              marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.06em',
+            }}>
+              Submission rules
+            </p>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              {[
+                'All performers must be 18+ and content must be fully consensual',
+                'No content that has been leaked or shared without consent',
+                'No illegal content of any kind',
+                'Submitting does not guarantee approval — quality standard is brutal',
+              ].map((rule, i) => (
+                <li key={i} style={{
+                  fontSize: '0.825rem', color: 'var(--text2)',
+                  display: 'flex', alignItems: 'flex-start', gap: '0.5rem',
+                }}>
+                  <span style={{ color: 'var(--accent)', marginTop: '1px', flexShrink: 0 }}>—</span>
+                  {rule}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Submit button */}
+          <button
+            type="submit"
+            disabled={loading || step === 'uploading'}
+            style={{
+              width: '100%', padding: '1rem',
+              background: loading ? 'rgba(255,61,61,0.4)' : 'linear-gradient(135deg, #ff3d3d, #cc2200)',
+              border: 'none', borderRadius: '14px',
+              color: '#fff', fontSize: '1rem', fontWeight: 800,
+              cursor: loading ? 'not-allowed' : 'pointer',
+              boxShadow: loading ? 'none' : '0 8px 28px rgba(255,61,61,0.3)',
+              transition: 'all 0.2s',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
+            }}
+            onMouseEnter={e => { if (!loading) e.currentTarget.style.transform = 'translateY(-1px)' }}
+            onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+          >
+            <Upload size={18} />
+            {loading ? 'Uploading...' : 'Submit for Review'}
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}

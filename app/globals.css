@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0a0a0a;
+  --surface: #141414;
+  --surface2: #1e1e1e;
+  --accent: #ff3d3d;
+  --accent2: #ff6b6b;
+  --text: #ffffff;
+  --text2: #a0a0a0;
+  --premium: #f5c518;
+  --premium2: #ffd700;
+}
+
+[data-theme='light'] {
+  --background: #f5f5f5;
+  --surface: #ffffff;
+  --surface2: #ebebeb;
+  --accent: #ff3d3d;
+  --accent2: #ff6b6b;
+  --text: #0a0a0a;
+  --text2: #555555;
+  --premium: #f5c518;
+  --premium2: #ffd700;
+}
+
+[data-theme='dark'] {
+  --background: #0a0a0a;
+  --surface: #141414;
+  --surface2: #1e1e1e;
+  --accent: #ff3d3d;
+  --accent2: #ff6b6b;
+  --text: #ffffff;
+  --text2: #a0a0a0;
+  --premium: #f5c518;
+  --premium2: #ffd700;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--accent);
+  color: white;
+}

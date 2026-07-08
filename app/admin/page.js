@@ -1,0 +1,1113 @@
+'use client'
+import { useState, useEffect } from 'react'
+import { createClient } from '@/lib/supabase'
+import {
+  LayoutDashboard, Video, Flag, Users, Shield,
+  Check, X, Eye, Clock, TrendingUp, Crown,
+  AlertTriangle, Trash2, Ban, ChevronDown,
+  RefreshCw, ExternalLink, Mail, FileText, MessageSquare
+} from 'lucide-react'
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+const fmt = (n) => {
+  if (!n) return '0'
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`
+  return String(n)
+}
+
+const timeAgo = (d) => {
+  const s = Math.floor((new Date() - new Date(d)) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
+  return `${Math.floor(s / 86400)}d ago`
+}
+
+const REPORT_SEVERITY = {
+  underage_content: { label: 'Underage Content', color: '#ff3d3d', bg: 'rgba(255,61,61,0.15)', priority: 1 },
+  non_consensual: { label: 'Non-Consensual', color: '#ff6b35', bg: 'rgba(255,107,53,0.15)', priority: 2 },
+  copyright_violation: { label: 'Copyright', color: '#ff9500', bg: 'rgba(255,149,0,0.15)', priority: 3 },
+  spam: { label: 'Spam', color: '#888', bg: 'rgba(136,136,136,0.15)', priority: 4 },
+  wrong_category: { label: 'Wrong Category', color: '#888', bg: 'rgba(136,136,136,0.15)', priority: 5 },
+  other: { label: 'Other', color: '#666', bg: 'rgba(100,100,100,0.15)', priority: 6 },
+}
+
+const FEEDBACK_TYPES = {
+  general: { label: 'General', color: '#2a78d6', bg: 'rgba(42,120,214,0.12)' },
+  bug: { label: 'Bug', color: '#ff3d3d', bg: 'rgba(255,61,61,0.12)' },
+  suggestion: { label: 'Suggestion', color: '#1baf7a', bg: 'rgba(27,175,122,0.12)' },
+  complaint: { label: 'Complaint', color: '#ff9500', bg: 'rgba(255,149,0,0.12)' },
+}
+
+// ── Shared UI ──────────────────────────────────────────────────────────────────
+const Badge = ({ children, color = '#888', bg = 'rgba(136,136,136,0.15)' }) => (
+  <span style={{
+    display: 'inline-flex', alignItems: 'center',
+    padding: '2px 10px', borderRadius: '20px',
+    fontSize: '0.7rem', fontWeight: 700,
+    textTransform: 'uppercase', letterSpacing: '0.08em',
+    color, background: bg, border: `1px solid ${color}33`,
+    whiteSpace: 'nowrap',
+  }}>
+    {children}
+  </span>
+)
+
+const Btn = ({ onClick, children, variant = 'default', small, disabled }) => {
+  const styles = {
+    default: { background: 'var(--surface2)', color: 'var(--text)', border: '1px solid rgba(255,255,255,0.08)' },
+    success: { background: 'rgba(27,175,122,0.15)', color: '#1baf7a', border: '1px solid rgba(27,175,122,0.3)' },
+    danger: { background: 'rgba(255,61,61,0.12)', color: '#ff6b6b', border: '1px solid rgba(255,61,61,0.25)' },
+    primary: { background: 'var(--accent)', color: '#fff', border: 'none' },
+  }
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        ...styles[variant],
+        padding: small ? '5px 12px' : '8px 16px',
+        borderRadius: '8px',
+        fontSize: small ? '0.75rem' : '0.825rem',
+        fontWeight: 700,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        display: 'inline-flex', alignItems: 'center', gap: '6px',
+        opacity: disabled ? 0.5 : 1,
+        transition: 'all 0.15s',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+const Card = ({ children, style }) => (
+  <div style={{
+    background: 'var(--surface)',
+    border: '1px solid rgba(255,255,255,0.06)',
+    borderRadius: '16px',
+    padding: '1.5rem',
+    ...style,
+  }}>
+    {children}
+  </div>
+)
+
+const SectionTitle = ({ children }) => (
+  <h2 style={{
+    fontSize: '0.72rem', fontWeight: 700, color: 'var(--text2)',
+    textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '1.25rem',
+  }}>
+    {children}
+  </h2>
+)
+
+// ── Dashboard ──────────────────────────────────────────────────────────────────
+function Dashboard({ stats, loading }) {
+  const statCards = [
+    { label: 'Pending Videos', value: stats.pending_submissions, color: '#ff9500', icon: <Clock size={18} /> },
+    { label: 'Open Reports', value: stats.open_reports, color: '#ff3d3d', icon: <Flag size={18} /> },
+    { label: 'Total Users', value: stats.total_users, color: '#2a78d6', icon: <Users size={18} /> },
+    { label: 'Premium Users', value: stats.premium_users, color: '#f5c518', icon: <Crown size={18} /> },
+    { label: 'Total Videos', value: stats.total_approved_videos, color: '#1baf7a', icon: <Video size={18} /> },
+    { label: 'Open DMCA', value: stats.open_dmca_requests, color: '#ff6b35', icon: <FileText size={18} /> },
+  ]
+
+  return (
+    <div>
+      <SectionTitle>Site Overview</SectionTitle>
+      {loading ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading stats...</p>
+      ) : (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+          gap: '1rem',
+        }}>
+          {statCards.map(s => (
+            <Card key={s.label} style={{ padding: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.75rem' }}>
+                <div style={{
+                  width: 36, height: 36, borderRadius: '10px',
+                  background: `${s.color}18`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: s.color,
+                }}>
+                  {s.icon}
+                </div>
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text)', lineHeight: 1 }}>
+                {fmt(s.value || 0)}
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text2)', marginTop: '0.3rem', fontWeight: 500 }}>
+                {s.label}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <div style={{ marginTop: '2rem' }}>
+        <SectionTitle>Quick Actions</SectionTitle>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <Btn variant="primary">
+            <Video size={14} /> Review Video Queue
+          </Btn>
+          <Btn variant="danger">
+            <Flag size={14} /> Check Reports
+          </Btn>
+          <Btn>
+            <RefreshCw size={14} /> Refresh Stats
+          </Btn>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Video Queue (with Approve Modal) ──────────────────────────────────────────
+function VideoQueue({ supabase }) {
+  const [videos, setVideos] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [selected, setSelected] = useState([])
+  const [rejectModal, setRejectModal] = useState(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [approveModal, setApproveModal] = useState(null) // video object
+  const [curationScore, setCurationScore] = useState(75)
+  const [curationNote, setCurationNote] = useState('')
+  const [processing, setProcessing] = useState(false)
+
+  useEffect(() => { fetchVideos() }, [])
+
+  const fetchVideos = async () => {
+    setLoading(true)
+    const { data } = await supabase
+      .from('videos')
+      .select(`
+        id, title, video_url, thumbnail_url, duration_seconds,
+        created_at, source_site,
+        profiles:submitted_by ( username ),
+        categories ( name )
+      `)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true })
+    setVideos(data || [])
+    setLoading(false)
+  }
+
+  const openApproveModal = (video) => {
+    setApproveModal(video)
+    setCurationScore(75)
+    setCurationNote('')
+  }
+
+  const confirmApprove = async () => {
+    if (!approveModal) return
+    setProcessing(true)
+    await supabase.from('videos').update({
+      status: 'approved',
+      reviewed_at: new Date().toISOString(),
+      curation_score: curationScore,
+      curation_note: curationNote.trim() || null,
+    }).eq('id', approveModal.id)
+    setApproveModal(null)
+    setCurationScore(75)
+    setCurationNote('')
+    await fetchVideos()
+    setProcessing(false)
+  }
+
+  const reject = async (id) => {
+    if (!rejectReason.trim()) return
+    setProcessing(true)
+    await supabase.from('videos').update({
+      status: 'rejected',
+      rejection_reason: rejectReason,
+      reviewed_at: new Date().toISOString(),
+    }).eq('id', id)
+    setRejectModal(null)
+    setRejectReason('')
+    await fetchVideos()
+    setProcessing(false)
+  }
+
+  const approveSelected = async () => {
+    setProcessing(true)
+    await supabase.from('videos')
+      .update({ status: 'approved', reviewed_at: new Date().toISOString() })
+      .in('id', selected)
+    setSelected([])
+    await fetchVideos()
+    setProcessing(false)
+  }
+
+  const toggleSelect = (id) => {
+    setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
+
+  const fmtDuration = (s) => {
+    if (!s) return '--'
+    const m = Math.floor(s / 60), sec = s % 60
+    return `${m}:${String(sec).padStart(2, '0')}`
+  }
+
+  // Score color
+  const scoreColor = curationScore >= 80 ? '#1baf7a' : curationScore >= 60 ? '#ff9500' : '#ff3d3d'
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <SectionTitle>Pending Submissions ({videos.length})</SectionTitle>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {selected.length > 0 && (
+            <Btn variant="success" onClick={approveSelected} disabled={processing}>
+              <Check size={13} /> Approve {selected.length} selected
+            </Btn>
+          )}
+          <Btn onClick={fetchVideos}>
+            <RefreshCw size={13} /> Refresh
+          </Btn>
+        </div>
+      </div>
+
+      {loading ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading queue...</p>
+      ) : videos.length === 0 ? (
+        <Card style={{ textAlign: 'center', padding: '3rem' }}>
+          <Check size={32} color="#1baf7a" style={{ margin: '0 auto 0.75rem' }} />
+          <p style={{ color: 'var(--text2)' }}>Queue is clear. Nothing pending.</p>
+        </Card>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {videos.map(v => (
+            <Card key={v.id} style={{
+              padding: '1rem 1.25rem',
+              border: selected.includes(v.id)
+                ? '1px solid rgba(255,61,61,0.3)'
+                : '1px solid rgba(255,255,255,0.06)',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(v.id)}
+                  onChange={() => toggleSelect(v.id)}
+                  style={{ marginTop: '4px', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+                <div style={{
+                  width: 100, height: 60, borderRadius: '8px', flexShrink: 0,
+                  background: 'var(--surface2)', overflow: 'hidden', position: 'relative',
+                }}>
+                  {v.thumbnail_url
+                    ? <img src={v.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Video size={20} color="var(--text2)" />
+                      </div>
+                  }
+                  {v.duration_seconds && (
+                    <span style={{
+                      position: 'absolute', bottom: 3, right: 3,
+                      background: 'rgba(0,0,0,0.85)', color: '#fff',
+                      fontSize: '0.65rem', fontWeight: 700, padding: '1px 4px', borderRadius: '3px',
+                    }}>
+                      {fmtDuration(v.duration_seconds)}
+                    </span>
+                  )}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{
+                    fontSize: '0.9rem', fontWeight: 700, color: 'var(--text)',
+                    marginBottom: '0.3rem', lineHeight: 1.3,
+                  }}>
+                    {v.title}
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+                    {v.categories && <Badge color="#2a78d6" bg="rgba(42,120,214,0.12)">{v.categories.name}</Badge>}
+                    {v.source_site && <Badge>{v.source_site}</Badge>}
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text2)' }}>
+                      by {v.profiles?.username || 'unknown'} -- {timeAgo(v.created_at)}
+                    </span>
+                  </div>
+                  <a
+                    href={v.video_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      fontSize: '0.75rem', color: 'var(--accent)',
+                      textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px',
+                    }}
+                  >
+                    <ExternalLink size={11} /> Preview video
+                  </a>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                  <Btn variant="success" small onClick={() => openApproveModal(v)} disabled={processing}>
+                    <Check size={12} /> Approve
+                  </Btn>
+                  <Btn variant="danger" small onClick={() => setRejectModal(v.id)} disabled={processing}>
+                    <X size={12} /> Reject
+                  </Btn>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* ── Approve Modal ── */}
+      {approveModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(0,0,0,0.75)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '1rem',
+        }}>
+          <div style={{
+            background: 'var(--surface)', borderRadius: '20px',
+            border: '1px solid rgba(255,255,255,0.1)',
+            padding: '2rem', width: '100%', maxWidth: '500px',
+            boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
+          }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text)', marginBottom: '0.4rem' }}>
+              Approve Video
+            </h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text2)', marginBottom: '1.5rem' }}>
+              Set a curation score and an optional note explaining why this video made the cut.
+              This is shown to users on the video card.
+            </p>
+
+            {/* Video title preview */}
+            <div style={{
+              background: 'var(--surface2)',
+              borderRadius: '10px',
+              padding: '10px 14px',
+              marginBottom: '1.5rem',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              color: 'var(--text)',
+            }}>
+              {approveModal.title}
+            </div>
+
+            {/* Curation Score */}
+            <div style={{ marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                <label style={{
+                  fontSize: '0.8rem', fontWeight: 700, color: 'var(--text2)',
+                  textTransform: 'uppercase', letterSpacing: '0.08em',
+                }}>
+                  Curation Score
+                </label>
+                <span style={{
+                  fontSize: '1.4rem', fontWeight: 900,
+                  color: scoreColor,
+                  minWidth: '48px', textAlign: 'right',
+                }}>
+                  {curationScore}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={100}
+                value={curationScore}
+                onChange={e => setCurationScore(Number(e.target.value))}
+                style={{
+                  width: '100%',
+                  accentColor: scoreColor,
+                  cursor: 'pointer',
+                  height: '6px',
+                }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
+                <span style={{ fontSize: '0.7rem', color: '#ff3d3d' }}>Barely made it</span>
+                <span style={{ fontSize: '0.7rem', color: '#ff9500' }}>Solid pick</span>
+                <span style={{ fontSize: '0.7rem', color: '#1baf7a' }}>Elite content</span>
+              </div>
+            </div>
+
+            {/* Curation Note */}
+            <div style={{ marginBottom: '1.75rem' }}>
+              <label style={{
+                display: 'block',
+                fontSize: '0.8rem', fontWeight: 700, color: 'var(--text2)',
+                textTransform: 'uppercase', letterSpacing: '0.08em',
+                marginBottom: '0.6rem',
+              }}>
+                Why it made the cut
+                <span style={{ fontSize: '0.72rem', fontWeight: 400, color: 'var(--text2)', marginLeft: '6px', textTransform: 'none' }}>
+                  (optional — shown to users)
+                </span>
+              </label>
+              <textarea
+                value={curationNote}
+                onChange={e => setCurationNote(e.target.value)}
+                placeholder="e.g. Exceptional chemistry, incredible production quality, certified unhinged..."
+                rows={3}
+                maxLength={200}
+                style={{
+                  width: '100%', padding: '0.75rem 1rem',
+                  background: 'var(--surface2)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '10px', color: 'var(--text)',
+                  fontSize: '0.875rem', resize: 'vertical',
+                  outline: 'none', fontFamily: 'inherit',
+                  boxSizing: 'border-box',
+                }}
+              />
+              <div style={{ textAlign: 'right', fontSize: '0.72rem', color: 'var(--text2)', marginTop: '4px' }}>
+                {curationNote.length}/200
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+              <Btn onClick={() => setApproveModal(null)} disabled={processing}>Cancel</Btn>
+              <Btn variant="success" onClick={confirmApprove} disabled={processing}>
+                <Check size={13} /> Confirm Approve
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Reject Modal ── */}
+      {rejectModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'rgba(0,0,0,0.7)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '1rem',
+        }}>
+          <div style={{
+            background: 'var(--surface)', borderRadius: '16px',
+            border: '1px solid rgba(255,255,255,0.1)',
+            padding: '1.75rem', width: '100%', maxWidth: '440px',
+            boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
+          }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text)', marginBottom: '1rem' }}>
+              Reject Video
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text2)', marginBottom: '1rem' }}>
+              Give a reason. This helps submitters improve future submissions.
+            </p>
+            <textarea
+              value={rejectReason}
+              onChange={e => setRejectReason(e.target.value)}
+              placeholder="e.g. Video quality too low, wrong category, watermarked..."
+              rows={3}
+              style={{
+                width: '100%', padding: '0.75rem 1rem',
+                background: 'var(--surface2)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '10px', color: 'var(--text)',
+                fontSize: '0.875rem', resize: 'vertical',
+                outline: 'none', fontFamily: 'inherit',
+                marginBottom: '1rem', boxSizing: 'border-box',
+              }}
+            />
+            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+              <Btn onClick={() => { setRejectModal(null); setRejectReason('') }}>Cancel</Btn>
+              <Btn variant="danger" onClick={() => reject(rejectModal)} disabled={!rejectReason.trim() || processing}>
+                <X size={13} /> Confirm Reject
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Reports ────────────────────────────────────────────────────────────────────
+function ReportsPanel({ supabase }) {
+  const [reports, setReports] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => { fetchReports() }, [])
+
+  const fetchReports = async () => {
+    setLoading(true)
+    const { data } = await supabase
+      .from('reports')
+      .select(`
+        id, target_type, target_id, reason, details, created_at,
+        profiles:reporter_id ( username )
+      `)
+      .eq('status', 'open')
+      .order('created_at', { ascending: true })
+    const sorted = (data || []).sort((a, b) =>
+      (REPORT_SEVERITY[a.reason]?.priority || 99) - (REPORT_SEVERITY[b.reason]?.priority || 99)
+    )
+    setReports(sorted)
+    setLoading(false)
+  }
+
+  const updateStatus = async (id, status) => {
+    await supabase.from('reports').update({ status }).eq('id', id)
+    await fetchReports()
+  }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+        <SectionTitle>Open Reports ({reports.length})</SectionTitle>
+        <Btn onClick={fetchReports}><RefreshCw size={13} /> Refresh</Btn>
+      </div>
+
+      {loading ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading reports...</p>
+      ) : reports.length === 0 ? (
+        <Card style={{ textAlign: 'center', padding: '3rem' }}>
+          <Shield size={32} color="#1baf7a" style={{ margin: '0 auto 0.75rem' }} />
+          <p style={{ color: 'var(--text2)' }}>No open reports. Site is clean.</p>
+        </Card>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {reports.map(r => {
+            const sev = REPORT_SEVERITY[r.reason] || REPORT_SEVERITY.other
+            return (
+              <Card key={r.id} style={{ padding: '1rem 1.25rem', borderLeft: `3px solid ${sev.color}` }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                      <Badge color={sev.color} bg={sev.bg}>{sev.label}</Badge>
+                      <Badge color="#888" bg="rgba(136,136,136,0.1)">{r.target_type}</Badge>
+                      {r.reason === 'underage_content' && (
+                        <Badge color="#ff3d3d" bg="rgba(255,61,61,0.2)">URGENT -- ACT NOW</Badge>
+                      )}
+                    </div>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text2)', marginBottom: '0.25rem' }}>
+                      Reported by: <strong style={{ color: 'var(--text)' }}>{r.profiles?.username || 'anonymous'}</strong>
+                      {' -- '}{timeAgo(r.created_at)}
+                    </p>
+                    {r.details && (
+                      <p style={{ fontSize: '0.825rem', color: 'var(--text)', marginTop: '0.4rem', lineHeight: 1.5 }}>
+                        "{r.details}"
+                      </p>
+                    )}
+                    <p style={{ fontSize: '0.72rem', color: 'var(--text2)', marginTop: '0.4rem', fontFamily: 'monospace' }}>
+                      Target ID: {r.target_id}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                    <Btn small variant="danger" onClick={() => updateStatus(r.id, 'reviewed')}>
+                      <Check size={12} /> Resolved
+                    </Btn>
+                    <Btn small onClick={() => updateStatus(r.id, 'dismissed')}>
+                      <X size={12} /> Dismiss
+                    </Btn>
+                  </div>
+                </div>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Users ──────────────────────────────────────────────────────────────────────
+function UsersPanel({ supabase }) {
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [processing, setProcessing] = useState(null)
+
+  useEffect(() => { fetchUsers() }, [])
+
+  const fetchUsers = async () => {
+    setLoading(true)
+    const { data } = await supabase
+      .from('profiles')
+      .select('id, username, is_premium, is_admin, is_banned, created_at, premium_until')
+      .order('created_at', { ascending: false })
+      .limit(100)
+    setUsers(data || [])
+    setLoading(false)
+  }
+
+  const togglePremium = async (user) => {
+    setProcessing(user.id)
+    await supabase.from('profiles').update({
+      is_premium: !user.is_premium,
+      premium_until: !user.is_premium
+        ? new Date(Date.now() + 30 * 86400000).toISOString()
+        : null,
+    }).eq('id', user.id)
+    await fetchUsers()
+    setProcessing(null)
+  }
+
+  const toggleBan = async (user) => {
+    setProcessing(user.id)
+    await supabase.from('profiles').update({ is_banned: !user.is_banned }).eq('id', user.id)
+    await fetchUsers()
+    setProcessing(null)
+  }
+
+  const filtered = users.filter(u =>
+    u.username?.toLowerCase().includes(search.toLowerCase())
+  )
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <SectionTitle>Users ({users.length})</SectionTitle>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search username..."
+            style={{
+              padding: '7px 12px', borderRadius: '8px',
+              background: 'var(--surface2)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              color: 'var(--text)', fontSize: '0.825rem', outline: 'none',
+            }}
+          />
+          <Btn onClick={fetchUsers}><RefreshCw size={13} /></Btn>
+        </div>
+      </div>
+
+      {loading ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading users...</p>
+      ) : (
+        <Card style={{ padding: 0, overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                {['Username', 'Status', 'Joined', 'Actions'].map(h => (
+                  <th key={h} style={{
+                    padding: '0.75rem 1rem', textAlign: 'left',
+                    fontSize: '0.72rem', fontWeight: 700, color: 'var(--text2)',
+                    textTransform: 'uppercase', letterSpacing: '0.08em',
+                  }}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((u, i) => (
+                <tr key={u.id} style={{
+                  borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                  opacity: u.is_banned ? 0.5 : 1,
+                }}>
+                  <td style={{ padding: '0.75rem 1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{
+                        width: 28, height: 28, borderRadius: '50%',
+                        background: `hsl(${u.username?.charCodeAt(0) * 13 % 360}, 60%, 35%)`,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '0.7rem', fontWeight: 700, color: '#fff', flexShrink: 0,
+                        textTransform: 'uppercase',
+                      }}>
+                        {u.username?.[0] || '?'}
+                      </div>
+                      <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)' }}>
+                        {u.username}
+                      </span>
+                      {u.is_admin && <Badge color="#2a78d6" bg="rgba(42,120,214,0.12)">Admin</Badge>}
+                    </div>
+                  </td>
+                  <td style={{ padding: '0.75rem 1rem' }}>
+                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                      {u.is_premium && <Badge color="#f5c518" bg="rgba(245,197,24,0.12)">Premium</Badge>}
+                      {u.is_banned && <Badge color="#ff3d3d" bg="rgba(255,61,61,0.12)">Banned</Badge>}
+                      {!u.is_premium && !u.is_banned && <Badge>Free</Badge>}
+                    </div>
+                  </td>
+                  <td style={{ padding: '0.75rem 1rem', fontSize: '0.8rem', color: 'var(--text2)' }}>
+                    {new Date(u.created_at).toLocaleDateString()}
+                  </td>
+                  <td style={{ padding: '0.75rem 1rem' }}>
+                    <div style={{ display: 'flex', gap: '0.4rem' }}>
+                      <Btn
+                        small
+                        variant={u.is_premium ? 'default' : 'success'}
+                        onClick={() => togglePremium(u)}
+                        disabled={processing === u.id || u.is_admin}
+                      >
+                        <Crown size={11} />
+                        {u.is_premium ? 'Remove Premium' : 'Add Premium'}
+                      </Btn>
+                      <Btn
+                        small
+                        variant={u.is_banned ? 'default' : 'danger'}
+                        onClick={() => toggleBan(u)}
+                        disabled={processing === u.id || u.is_admin}
+                      >
+                        <Ban size={11} />
+                        {u.is_banned ? 'Unban' : 'Ban'}
+                      </Btn>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+// ── DMCA ───────────────────────────────────────────────────────────────────────
+function DMCAPanel({ supabase }) {
+  const [requests, setRequests] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => { fetchDMCA() }, [])
+
+  const fetchDMCA = async () => {
+    setLoading(true)
+    const { data } = await supabase
+      .from('dmca_requests')
+      .select('*')
+      .order('created_at', { ascending: false })
+    setRequests(data || [])
+    setLoading(false)
+  }
+
+  const updateStatus = async (id, status) => {
+    await supabase.from('dmca_requests').update({ status }).eq('id', id)
+    await fetchDMCA()
+  }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+        <SectionTitle>DMCA Requests ({requests.filter(r => r.status === 'open').length} open)</SectionTitle>
+        <Btn onClick={fetchDMCA}><RefreshCw size={13} /> Refresh</Btn>
+      </div>
+
+      {loading ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading...</p>
+      ) : requests.length === 0 ? (
+        <Card style={{ textAlign: 'center', padding: '3rem' }}>
+          <Shield size={32} color="#1baf7a" style={{ margin: '0 auto 0.75rem' }} />
+          <p style={{ color: 'var(--text2)' }}>No DMCA requests yet.</p>
+        </Card>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {requests.map(r => (
+            <Card key={r.id} style={{ padding: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Badge
+                      color={r.status === 'open' ? '#ff9500' : r.status === 'resolved' ? '#1baf7a' : '#888'}
+                      bg={r.status === 'open' ? 'rgba(255,149,0,0.12)' : r.status === 'resolved' ? 'rgba(27,175,122,0.12)' : 'rgba(136,136,136,0.12)'}
+                    >
+                      {r.status}
+                    </Badge>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text2)' }}>{timeAgo(r.created_at)}</span>
+                  </div>
+                  <p style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text)', marginBottom: '0.25rem' }}>
+                    {r.complainant_name}
+                  </p>
+                  <a href={`mailto:${r.complainant_email}`} style={{
+                    fontSize: '0.8rem', color: 'var(--accent)', textDecoration: 'none',
+                    display: 'inline-flex', alignItems: 'center', gap: '4px', marginBottom: '0.5rem',
+                  }}>
+                    <Mail size={11} /> {r.complainant_email}
+                  </a>
+                  {r.video_url && (
+                    <p style={{ fontSize: '0.78rem', color: 'var(--text2)', marginBottom: '0.25rem' }}>
+                      URL: <a href={r.video_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>{r.video_url}</a>
+                    </p>
+                  )}
+                  <p style={{ fontSize: '0.825rem', color: 'var(--text)', lineHeight: 1.5, marginTop: '0.4rem' }}>
+                    {r.description}
+                  </p>
+                </div>
+                {r.status === 'open' && (
+                  <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                    <Btn small variant="success" onClick={() => updateStatus(r.id, 'resolved')}>
+                      <Check size={12} /> Resolved
+                    </Btn>
+                    <Btn small variant="danger" onClick={() => updateStatus(r.id, 'rejected')}>
+                      <X size={12} /> Reject
+                    </Btn>
+                  </div>
+                )}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Feedback Panel ─────────────────────────────────────────────────────────────
+function FeedbackPanel({ supabase }) {
+  const [feedback, setFeedback] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState('all') // all | unread | general | bug | suggestion | complaint
+
+  useEffect(() => { fetchFeedback() }, [])
+
+  const fetchFeedback = async () => {
+    setLoading(true)
+    const { data } = await supabase
+      .from('feedback')
+      .select('*')
+      .order('created_at', { ascending: false })
+    setFeedback(data || [])
+    setLoading(false)
+  }
+
+  const updateStatus = async (id, status) => {
+    await supabase.from('feedback').update({ status }).eq('id', id)
+    setFeedback(prev => prev.map(f => f.id === id ? { ...f, status } : f))
+  }
+
+  const unreadCount = feedback.filter(f => f.status === 'unread').length
+
+  const filtered = feedback.filter(f => {
+    if (filter === 'unread') return f.status === 'unread'
+    if (filter === 'all') return true
+    return f.type === filter
+  })
+
+  const filters = [
+    { id: 'all', label: `All (${feedback.length})` },
+    { id: 'unread', label: `Unread (${unreadCount})` },
+    { id: 'bug', label: 'Bugs' },
+    { id: 'suggestion', label: 'Suggestions' },
+    { id: 'complaint', label: 'Complaints' },
+    { id: 'general', label: 'General' },
+  ]
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <SectionTitle>
+          User Feedback
+          {unreadCount > 0 && (
+            <span style={{
+              marginLeft: '8px',
+              background: 'var(--accent)', color: '#fff',
+              fontSize: '0.65rem', fontWeight: 800,
+              padding: '2px 7px', borderRadius: '20px',
+              verticalAlign: 'middle',
+            }}>
+              {unreadCount} new
+            </span>
+          )}
+        </SectionTitle>
+        <Btn onClick={fetchFeedback}><RefreshCw size={13} /> Refresh</Btn>
+      </div>
+
+      {/* Filter pills */}
+      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+        {filters.map(f => (
+          <button
+            key={f.id}
+            onClick={() => setFilter(f.id)}
+            style={{
+              padding: '5px 14px', borderRadius: '999px', border: '1px solid',
+              borderColor: filter === f.id ? 'var(--accent)' : 'rgba(255,255,255,0.1)',
+              background: filter === f.id ? 'var(--accent)' : 'transparent',
+              color: filter === f.id ? '#fff' : 'var(--text2)',
+              fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer',
+              transition: 'all 0.15s',
+            }}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading feedback...</p>
+      ) : filtered.length === 0 ? (
+        <Card style={{ textAlign: 'center', padding: '3rem' }}>
+          <MessageSquare size={32} color="var(--text2)" style={{ margin: '0 auto 0.75rem' }} />
+          <p style={{ color: 'var(--text2)' }}>No feedback here yet.</p>
+        </Card>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {filtered.map(f => {
+            const typeInfo = FEEDBACK_TYPES[f.type] || FEEDBACK_TYPES.general
+            const isUnread = f.status === 'unread'
+            return (
+              <Card key={f.id} style={{
+                padding: '1.1rem 1.25rem',
+                border: isUnread
+                  ? '1px solid rgba(255,255,255,0.12)'
+                  : '1px solid rgba(255,255,255,0.04)',
+                opacity: f.status === 'resolved' ? 0.55 : 1,
+              }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.6rem', flexWrap: 'wrap' }}>
+                      <Badge color={typeInfo.color} bg={typeInfo.bg}>{typeInfo.label}</Badge>
+                      {isUnread && <Badge color="#fff" bg="rgba(255,255,255,0.1)">New</Badge>}
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text2)' }}>
+                        {f.username ? `@${f.username}` : 'Anonymous'} -- {timeAgo(f.created_at)}
+                      </span>
+                    </div>
+                    <p style={{
+                      fontSize: '0.9rem', color: 'var(--text)',
+                      lineHeight: 1.6, margin: 0,
+                    }}>
+                      {f.message}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0, flexWrap: 'wrap' }}>
+                    {f.status !== 'resolved' && (
+                      <Btn small variant="success" onClick={() => updateStatus(f.id, 'resolved')}>
+                        <Check size={12} /> Resolve
+                      </Btn>
+                    )}
+                    {isUnread && (
+                      <Btn small onClick={() => updateStatus(f.id, 'read')}>
+                        <Eye size={12} /> Mark Read
+                      </Btn>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Main Admin Page ────────────────────────────────────────────────────────────
+const TABS = [
+  { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={15} /> },
+  { id: 'queue', label: 'Video Queue', icon: <Video size={15} /> },
+  { id: 'reports', label: 'Reports', icon: <Flag size={15} /> },
+  { id: 'users', label: 'Users', icon: <Users size={15} /> },
+  { id: 'dmca', label: 'DMCA', icon: <FileText size={15} /> },
+  { id: 'feedback', label: 'Feedback', icon: <MessageSquare size={15} /> },
+]
+
+export default function AdminPage() {
+  const supabase = createClient()
+  const [tab, setTab] = useState('dashboard')
+  const [stats, setStats] = useState({})
+  const [statsLoading, setStatsLoading] = useState(true)
+  const [unreadFeedback, setUnreadFeedback] = useState(0)
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+    fetchStats()
+    fetchUnreadFeedback()
+  }, [])
+
+  const fetchStats = async () => {
+    setStatsLoading(true)
+    const { data } = await supabase.from('admin_stats').select('*').single()
+    if (data) setStats(data)
+    setStatsLoading(false)
+  }
+
+  const fetchUnreadFeedback = async () => {
+    const { count } = await supabase
+      .from('feedback')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'unread')
+    setUnreadFeedback(count || 0)
+  }
+
+  if (!mounted) return null
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'var(--background)', paddingBottom: '4rem' }}>
+
+      {/* Header */}
+      <div style={{
+        background: 'var(--surface)',
+        borderBottom: '1px solid rgba(255,255,255,0.06)',
+        padding: '1.25rem 1.5rem',
+      }}>
+        <div style={{ maxWidth: '1300px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1.25rem' }}>
+            <Shield size={20} color="var(--accent)" />
+            <h1 style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--text)', letterSpacing: '-0.02em' }}>
+              xPengu Admin
+            </h1>
+            {stats.pending_submissions > 0 && (
+              <span style={{
+                background: 'var(--accent)', color: '#fff',
+                fontSize: '0.7rem', fontWeight: 800,
+                padding: '2px 8px', borderRadius: '20px',
+              }}>
+                {stats.pending_submissions} pending
+              </span>
+            )}
+          </div>
+
+          {/* Tabs */}
+          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+            {TABS.map(t => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '6px',
+                  padding: '7px 14px', borderRadius: '8px', border: 'none',
+                  cursor: 'pointer', fontSize: '0.825rem', fontWeight: 600,
+                  background: tab === t.id ? 'var(--accent)' : 'transparent',
+                  color: tab === t.id ? '#fff' : 'var(--text2)',
+                  transition: 'all 0.15s',
+                }}
+                onMouseEnter={e => { if (tab !== t.id) e.currentTarget.style.background = 'var(--surface2)' }}
+                onMouseLeave={e => { if (tab !== t.id) e.currentTarget.style.background = 'transparent' }}
+              >
+                {t.icon}
+                {t.label}
+                {t.id === 'queue' && stats.pending_submissions > 0 && (
+                  <span style={{
+                    background: '#ff9500', color: '#000',
+                    fontSize: '0.65rem', fontWeight: 800,
+                    padding: '1px 6px', borderRadius: '20px', marginLeft: '2px',
+                  }}>
+                    {stats.pending_submissions}
+                  </span>
+                )}
+                {t.id === 'reports' && stats.open_reports > 0 && (
+                  <span style={{
+                    background: '#ff3d3d', color: '#fff',
+                    fontSize: '0.65rem', fontWeight: 800,
+                    padding: '1px 6px', borderRadius: '20px', marginLeft: '2px',
+                  }}>
+                    {stats.open_reports}
+                  </span>
+                )}
+                {t.id === 'feedback' && unreadFeedback > 0 && (
+                  <span style={{
+                    background: '#2a78d6', color: '#fff',
+                    fontSize: '0.65rem', fontWeight: 800,
+                    padding: '1px 6px', borderRadius: '20px', marginLeft: '2px',
+                  }}>
+                    {unreadFeedback}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ maxWidth: '1300px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+        {tab === 'dashboard' && <Dashboard stats={stats} loading={statsLoading} />}
+        {tab === 'queue' && <VideoQueue supabase={supabase} />}
+        {tab === 'reports' && <ReportsPanel supabase={supabase} />}
+        {tab === 'users' && <UsersPanel supabase={supabase} />}
+        {tab === 'dmca' && <DMCAPanel supabase={supabase} />}
+        {tab === 'feedback' && <FeedbackPanel supabase={supabase} />}
+      </div>
+    </div>
+  )
+}
