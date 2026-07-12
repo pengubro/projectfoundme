@@ -41,6 +41,8 @@ const STATIC_PAGES = [
   },
 ]
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   // Create a server-side Supabase client
   const supabase = createClient(
