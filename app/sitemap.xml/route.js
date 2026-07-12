@@ -46,8 +46,10 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   // Create a server-side Supabase client
   const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
+)
+    
   )
 
   // Fetch all approved video IDs and their update times
