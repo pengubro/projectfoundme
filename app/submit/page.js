@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import XPenguLogo from '@/components/xPenguLogo.js'
+import { uploadToR2 } from '@/lib/r2-upload'
 import { Upload, Video, FileText, Tag, Crown, CheckCircle, AlertCircle, X } from 'lucide-react'
 
 export default function SubmitPage() {
@@ -16,6 +17,8 @@ export default function SubmitPage() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [uploadStage, setUploadStage] = useState('video')
+  const [autoApproved, setAutoApproved] = useState(false)
   const [step, setStep] = useState('form') // 'form' | 'uploading' | 'success' | 'error'
   const [error, setError] = useState('')
 
@@ -86,20 +89,6 @@ export default function SubmitPage() {
     if (file) handleVideoSelect(file)
   }
 
-  // Upload file to R2 via our API route
-  const uploadToR2 = async (file, folder) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('folder', folder)
-    const res = await fetch('/api/upload', {
-      method: 'POST',
-      body: formData,
-    })
-    if (!res.ok) throw new Error('Upload failed')
-    const { url } = await res.json()
-    return url
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -109,23 +98,30 @@ export default function SubmitPage() {
     if (!categoryId) { setError('Please select a category.'); return }
 
     setStep('uploading')
+    setUploadStage('video')
+    setUploadProgress(0)
     setLoading(true)
 
     try {
-      // Upload video
-      setUploadProgress(10)
-      const fileUrl = await uploadToR2(videoFile, 'videos')
-      setUploadProgress(70)
+      // Progress: video fills 0-85% (or 0-95% with no thumbnail), thumbnail the next 10%, database the rest
+      const videoShare = thumbFile ? 85 : 95
+      const fileUrl = await uploadToR2(videoFile, 'videos', (p) =>
+        setUploadProgress(Math.round(p * videoShare))
+      )
 
-      // Upload thumbnail if provided
       let thumbnailUrl = ''
       if (thumbFile) {
-        thumbnailUrl = await uploadToR2(thumbFile, 'thumbnails')
+        setUploadStage('thumb')
+        thumbnailUrl = await uploadToR2(thumbFile, 'thumbnails', (p) =>
+          setUploadProgress(85 + Math.round(p * 10))
+        )
       }
-      setUploadProgress(90)
 
-      // Insert into Supabase
-      const { error: dbError } = await supabase.from('videos').insert({
+      setUploadStage('saving')
+      setUploadProgress(97)
+
+      const isAdmin = !!profile?.is_admin
+      const baseRow = {
         title: title.trim(),
         description: description.trim(),
         file_url: fileUrl,
@@ -134,10 +130,26 @@ export default function SubmitPage() {
         duration_seconds: duration,
         category_id: categoryId,
         submitted_by: user.id,
-        status: 'pending',
         is_premium_only: false,
-        is_admin_curated: false,
-      })
+      }
+
+      // Admin uploads go live straight away. If the database refuses that, fall back to the normal review queue.
+      let dbError = null
+      let approved = false
+      if (isAdmin) {
+        const r = await supabase.from('videos').insert({
+          ...baseRow, status: 'approved', is_admin_curated: true,
+        })
+        if (!r.error) approved = true
+        else dbError = r.error
+      }
+      if (!approved) {
+        const r = await supabase.from('videos').insert({
+          ...baseRow, status: 'pending', is_admin_curated: false,
+        })
+        dbError = r.error
+      }
+      setAutoApproved(approved)
 
       if (dbError) throw new Error(dbError.message)
 
@@ -173,16 +185,17 @@ export default function SubmitPage() {
             fontSize: '1.8rem', fontWeight: 900, color: 'var(--text)',
             marginBottom: '0.75rem', letterSpacing: '-0.02em',
           }}>
-            Submitted for review
+            {autoApproved ? 'Video is live' : 'Submitted for review'}
           </h1>
           <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginBottom: '0.75rem' }}>
-            Your video is in the queue. We review every submission manually
-            to make sure it meets the top 1% standard.
+            {autoApproved
+              ? 'Published straight to The Vault.'
+              : 'Your video is in the queue. We review every submission manually to make sure it meets the top 1% standard.'}
           </p>
-          <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginBottom: '2rem', fontSize: '0.875rem' }}>
+          {!autoApproved && <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginBottom: '2rem', fontSize: '0.875rem' }}>
             You'll be notified once it's approved or if we need changes.
             Most reviews happen within 24-48 hours.
-          </p>
+          </p>}
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
             <button
               onClick={() => { setStep('form'); setVideoFile(null); setThumbFile(null); setTitle(''); setDescription(''); setCategoryId(''); setVideoPreview(null); setThumbPreview(null) }}
@@ -269,9 +282,9 @@ export default function SubmitPage() {
               </div>
             </div>
             <p style={{ color: 'var(--text2)', fontSize: '0.875rem' }}>
-              {uploadProgress < 70 ? 'Uploading video to secure storage...' :
-               uploadProgress < 90 ? 'Processing thumbnail...' :
-               'Saving to database...'}
+              {uploadStage === 'video' ? 'Uploading video to secure storage...' :
+               uploadStage === 'thumb' ? 'Uploading thumbnail...' :
+               'Saving...'}
             </p>
           </div>
         )}
