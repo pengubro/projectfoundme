@@ -1,5 +1,3 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
@@ -8,18 +6,34 @@ import { NextResponse } from 'next/server'
 // This route only checks who you are and hands out that link, so the big
 // video file never passes through the server (that was the 49% freeze).
 
-const R2 = new S3Client({
-  region: 'auto',
-  endpoint: process.env.R2_ENDPOINT, // https://<account-id>.r2.cloudflarestorage.com  (no bucket name)
-  forcePathStyle: true,
-  credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
-  },
-  // Newer SDK versions add checksum headers that R2 rejects on signed links
-  requestChecksumCalculation: 'WHEN_REQUIRED',
-  responseChecksumValidation: 'WHEN_REQUIRED',
-})
+// Signing is done by hand below so no new npm package is needed.
+const enc = new TextEncoder()
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
+const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)))
+const hmac = async (key, msg) => {
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)))
+}
+const uri = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+
+async function presign({ method, host, path, region, accessKeyId, secretAccessKey, expires = 3600, now = new Date(), service = 's3' }) {
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '')
+  const date = amzDate.slice(0, 8)
+  const scope = `${date}/${region}/${service}/aws4_request`
+  const q = {
+    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+    'X-Amz-Credential': `${accessKeyId}/${scope}`,
+    'X-Amz-Date': amzDate,
+    'X-Amz-Expires': String(expires),
+    'X-Amz-SignedHeaders': 'host',
+  }
+  const query = Object.keys(q).sort().map((k) => `${uri(k)}=${uri(q[k])}`).join('&')
+  const canonical = `${method}\n${path}\n${query}\nhost:${host}\n\nhost\nUNSIGNED-PAYLOAD`
+  const sts = `AWS4-HMAC-SHA256\n${amzDate}\n${scope}\n${await sha(canonical)}`
+  let k = await hmac(enc.encode('AWS4' + secretAccessKey), date)
+  k = await hmac(k, region); k = await hmac(k, service); k = await hmac(k, 'aws4_request')
+  return `${query}&X-Amz-Signature=${hex(await hmac(k, sts))}`
+}
 
 const LIMITS = {
   videos: { prefix: 'video/', max: 2 * 1024 * 1024 * 1024 },
@@ -61,15 +75,17 @@ export async function POST(request) {
     const safeName = String(filename || 'file').replace(/[^a-zA-Z0-9.-]/g, '_')
     const key = `${folder}/${user.id}/${Date.now()}_${safeName}`
 
-    const uploadUrl = await getSignedUrl(
-      R2,
-      new PutObjectCommand({
-        Bucket: process.env.R2_BUCKET_NAME,
-        Key: key,
-        ContentType: contentType,
-      }),
-      { expiresIn: 3600 }
-    )
+    const endpoint = process.env.R2_ENDPOINT.replace(/\/$/, '')
+    const path = `/${process.env.R2_BUCKET_NAME}/${key.split('/').map(uri).join('/')}`
+    const query = await presign({
+      method: 'PUT',
+      host: new URL(endpoint).host,
+      path,
+      region: 'auto',
+      accessKeyId: process.env.R2_ACCESS_KEY_ID,
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    })
+    const uploadUrl = `${endpoint}${path}?${query}`
 
     const publicUrl = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${key}`
     return NextResponse.json({ uploadUrl, publicUrl, key })
