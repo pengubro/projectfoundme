@@ -2,9 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
 export async function middleware(request) {
-  let response = NextResponse.next({
-    request: { headers: request.headers },
-  })
+  let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -15,12 +13,8 @@ export async function middleware(request) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
-          response = NextResponse.next({
-            request,
-          })
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          response = NextResponse.next({ request })
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           )
@@ -29,45 +23,42 @@ export async function middleware(request) {
     }
   )
 
+  // Refreshes the session cookie when needed. This is what keeps you logged in.
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
 
-  // ── Protected routes — must be logged in ──────────────────
-  const protectedRoutes = ['/submit', '/profile', '/playlists']
-  const isProtected = protectedRoutes.some(route => pathname.startsWith(route))
+  // Redirects must carry the refreshed cookies, otherwise the refresh is lost and you get logged out
+  const redirectTo = (url) => {
+    const res = NextResponse.redirect(url)
+    response.cookies.getAll().forEach((c) => res.cookies.set(c))
+    return res
+  }
 
-  if (isProtected && !user) {
+  // Must be logged in
+  const protectedRoutes = ['/submit', '/profile', '/playlists']
+  if (protectedRoutes.some((r) => pathname.startsWith(r)) && !user) {
     const loginUrl = new URL('/login', request.url)
     loginUrl.searchParams.set('next', pathname)
-    return NextResponse.redirect(loginUrl)
+    return redirectTo(loginUrl)
   }
 
-  // ── Admin routes — must be logged in AND is_admin = true ──
+  // Admin only
   if (pathname.startsWith('/admin')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('next', pathname)
+      return redirectTo(loginUrl)
     }
-
-    // Check admin status from profiles table
     const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', user.id)
-      .single()
-
-    if (!profile?.is_admin) {
-      // Not an admin — send them home silently
-      return NextResponse.redirect(new URL('/', request.url))
-    }
+      .from('profiles').select('is_admin').eq('id', user.id).single()
+    if (!profile?.is_admin) return redirectTo(new URL('/', request.url))
   }
 
-  // ── Auth routes — redirect to home if already logged in ───
-  // No point showing login/register to someone already signed in
-  const authRoutes = ['/login', '/register']
-  const isAuthRoute = authRoutes.some(route => pathname.startsWith(route))
-
-  if (isAuthRoute && user) {
-    return NextResponse.redirect(new URL('/', request.url))
+  // Already signed in, skip login and register
+  if (['/login', '/register'].some((r) => pathname.startsWith(r)) && user) {
+    const next = request.nextUrl.searchParams.get('next')
+    const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : '/'
+    return redirectTo(new URL(dest, request.url))
   }
 
   return response
@@ -75,13 +66,6 @@ export async function middleware(request) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths EXCEPT:
-     * - _next/static (static files)
-     * - _next/image (image optimization)
-     * - favicon.ico
-     * - public folder files
-     */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)',
   ],
 }
