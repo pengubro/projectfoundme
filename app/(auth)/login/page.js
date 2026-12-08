@@ -1,12 +1,10 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { Eye, EyeOff, LogIn } from 'lucide-react'
 
 export default function LoginPage() {
-  const router = useRouter()
   const supabase = createClient()
 
   const [email, setEmail] = useState('')
@@ -15,21 +13,32 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'link_expired') {
+      setError('That link expired or was already used. Sign in below, or register again to get a fresh one.')
+    }
+  }, [])
+
   const handleLogin = async (e) => {
     e.preventDefault()
     setLoading(true)
     setError('')
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
 
     if (error) {
-      setError(error.message)
+      setError(
+        error.message === 'Email not confirmed'
+          ? 'Please confirm your email first. Check your inbox for the link.'
+          : error.message
+      )
       setLoading(false)
       return
     }
 
-    router.push('/')
-    router.refresh()
+    // Full page load so the server sees the new session cookie straight away
+    const next = new URLSearchParams(window.location.search).get('next')
+    window.location.assign(next && next.startsWith('/') && !next.startsWith('//') ? next : '/')
   }
 
   return (
