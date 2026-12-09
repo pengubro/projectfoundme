@@ -239,6 +239,7 @@ function SavedVideos({ supabase, userId }) {
 function SubmittedVideos({ supabase, userId }) {
   const [videos, setVideos] = useState([])
   const [loading, setLoading] = useState(true)
+  const [submitError, setSubmitError] = useState('')
 
   useEffect(() => {
     if (!userId) return
@@ -247,17 +248,23 @@ function SubmittedVideos({ supabase, userId }) {
 
   const fetchSubmitted = async () => {
     setLoading(true)
-    const { data } = await supabase
+    setSubmitError('')
+    const { data, error } = await supabase
       .from('videos')
       .select('id, title, thumbnail_url, duration_seconds, status, view_count, curation_score, created_at, rejection_reason')
       .eq('submitted_by', userId)
       .order('created_at', { ascending: false })
+    if (error) setSubmitError(error.message)
     setVideos(data || [])
     setLoading(false)
   }
 
   if (loading) return (
     <p style={{ color: 'var(--text2)', fontSize: '0.9rem', padding: '2rem 0' }}>Loading submissions...</p>
+  )
+
+  if (submitError) return (
+    <p style={{ color: '#ff6b6b', fontSize: '0.9rem', padding: '2rem 0' }}>Could not load your submissions: {submitError}</p>
   )
 
   if (videos.length === 0) return (
