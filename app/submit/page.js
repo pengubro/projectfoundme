@@ -133,21 +133,23 @@ export default function SubmitPage() {
         is_premium_only: false,
       }
 
-      // Admin uploads go live straight away. If the database refuses that, fall back to the normal review queue.
-      let dbError = null
+      // Save as pending first (this always works), then promote to live if you're admin
+      const ins = await supabase.from('videos').insert({
+        ...baseRow, status: 'pending', is_admin_curated: isAdmin,
+      })
+      const dbError = ins.error
       let approved = false
-      if (isAdmin) {
-        const r = await supabase.from('videos').insert({
-          ...baseRow, status: 'approved', is_admin_curated: true,
-        })
-        if (!r.error) approved = true
-        else dbError = r.error
-      }
-      if (!approved) {
-        const r = await supabase.from('videos').insert({
-          ...baseRow, status: 'pending', is_admin_curated: false,
-        })
-        dbError = r.error
+
+      if (!dbError && isAdmin) {
+        const f = { status: 'approved', reviewed_at: new Date().toISOString() }
+        for (let i = 0; i < 4; i++) {
+          const { data: upd, error: upErr } = await supabase.from('videos').update(f)
+            .eq('file_url', fileUrl).eq('submitted_by', user.id).select('id')
+          if (!upErr) { approved = (upd || []).length > 0; break }
+          const m = upErr.message.match(/'(\w+)' column/) || upErr.message.match(/column \w+\.(\w+)/)
+          if (m && m[1] in f && m[1] !== 'status') { delete f[m[1]]; continue }
+          break
+        }
       }
       setAutoApproved(approved)
 
