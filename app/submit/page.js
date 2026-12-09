@@ -55,8 +55,9 @@ export default function SubmitPage() {
   }, [])
 
   const handleVideoSelect = (file) => {
-    if (!file || !file.type.startsWith('video/')) {
-      setError('Please select a valid video file.')
+    const okType = file && ['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)
+    if (!okType) {
+      setError('Please use an MP4, WebM or MOV file. MKV and AVI will not play in browsers.')
       return
     }
     if (file.size > 2 * 1024 * 1024 * 1024) {
@@ -345,7 +346,7 @@ export default function SubmitPage() {
                   Drop your video here or click to browse
                 </p>
                 <p style={{ color: 'var(--text2)', fontSize: '0.825rem' }}>
-                  MP4, MOV, AVI, MKV — max 2GB
+                  MP4 (best), WebM or MOV — max 2GB
                 </p>
               </div>
             ) : (
@@ -377,7 +378,7 @@ export default function SubmitPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="video/*"
+              accept="video/mp4,video/webm,video/quicktime"
               style={{ display: 'none' }}
               onChange={e => handleVideoSelect(e.target.files[0])}
             />
