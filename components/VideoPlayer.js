@@ -137,10 +137,11 @@ export default function VideoPlayer({ src, title, poster, onPlay }) {
       >
         <video
           playsInline
+          preload="metadata"
           poster={poster || ''}
           style={{ width: '100%', display: 'block' }}
         >
-          <source src={src} type="video/mp4" />
+          <source src={src} />
           Your browser does not support HTML5 video.
         </video>
       </div>
