@@ -105,6 +105,19 @@ const SectionTitle = ({ children }) => (
 )
 
 // ── Dashboard ──────────────────────────────────────────────────────────────────
+function LoadError({ msg }) {
+  if (!msg) return null
+  return (
+    <div style={{
+      background: 'rgba(255,61,61,0.1)', border: '1px solid rgba(255,61,61,0.3)',
+      borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1rem',
+      color: '#ff6b6b', fontSize: '0.85rem', fontWeight: 500,
+    }}>
+      {msg}
+    </div>
+  )
+}
+
 function Dashboard({ stats, loading }) {
   const statCards = [
     { label: 'Pending Videos', value: stats.pending_submissions, color: '#ff9500', icon: <Clock size={18} /> },
@@ -596,12 +609,14 @@ function VideoQueue({ supabase }) {
 function ReportsPanel({ supabase }) {
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => { fetchReports() }, [])
 
   const fetchReports = async () => {
     setLoading(true)
-    const { data } = await supabase
+    setLoadError('')
+    const { data, error } = await supabase
       .from('reports')
       .select(`
         id, target_type, target_id, reason, details, created_at,
@@ -609,6 +624,7 @@ function ReportsPanel({ supabase }) {
       `)
       .eq('status', 'open')
       .order('created_at', { ascending: true })
+    if (error) setLoadError('Could not load reports: ' + error.message)
     const sorted = (data || []).sort((a, b) =>
       (REPORT_SEVERITY[a.reason]?.priority || 99) - (REPORT_SEVERITY[b.reason]?.priority || 99)
     )
@@ -628,6 +644,7 @@ function ReportsPanel({ supabase }) {
         <Btn onClick={fetchReports}><RefreshCw size={13} /> Refresh</Btn>
       </div>
 
+      <LoadError msg={loadError} />
       {loading ? (
         <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading reports...</p>
       ) : reports.length === 0 ? (
@@ -685,6 +702,7 @@ function ReportsPanel({ supabase }) {
 function UsersPanel({ supabase }) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [processing, setProcessing] = useState(null)
 
@@ -692,11 +710,13 @@ function UsersPanel({ supabase }) {
 
   const fetchUsers = async () => {
     setLoading(true)
-    const { data } = await supabase
+    setLoadError('')
+    const { data, error } = await supabase
       .from('profiles')
       .select('id, username, is_premium, is_admin, is_banned, created_at, premium_until')
       .order('created_at', { ascending: false })
       .limit(100)
+    if (error) setLoadError('Could not load users: ' + error.message)
     setUsers(data || [])
     setLoading(false)
   }
@@ -744,6 +764,7 @@ function UsersPanel({ supabase }) {
         </div>
       </div>
 
+      <LoadError msg={loadError} />
       {loading ? (
         <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading users...</p>
       ) : (
@@ -831,15 +852,18 @@ function UsersPanel({ supabase }) {
 function DMCAPanel({ supabase }) {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => { fetchDMCA() }, [])
 
   const fetchDMCA = async () => {
     setLoading(true)
-    const { data } = await supabase
+    setLoadError('')
+    const { data, error } = await supabase
       .from('dmca_requests')
       .select('*')
       .order('created_at', { ascending: false })
+    if (error) setLoadError('Could not load DMCA requests: ' + error.message)
     setRequests(data || [])
     setLoading(false)
   }
@@ -856,6 +880,7 @@ function DMCAPanel({ supabase }) {
         <Btn onClick={fetchDMCA}><RefreshCw size={13} /> Refresh</Btn>
       </div>
 
+      <LoadError msg={loadError} />
       {loading ? (
         <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading...</p>
       ) : requests.length === 0 ? (
@@ -919,16 +944,19 @@ function DMCAPanel({ supabase }) {
 function FeedbackPanel({ supabase }) {
   const [feedback, setFeedback] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [filter, setFilter] = useState('all') // all | unread | general | bug | suggestion | complaint
 
   useEffect(() => { fetchFeedback() }, [])
 
   const fetchFeedback = async () => {
     setLoading(true)
-    const { data } = await supabase
+    setLoadError('')
+    const { data, error } = await supabase
       .from('feedback')
       .select('*')
       .order('created_at', { ascending: false })
+    if (error) setLoadError('Could not load feedback: ' + error.message)
     setFeedback(data || [])
     setLoading(false)
   }
@@ -995,6 +1023,7 @@ function FeedbackPanel({ supabase }) {
         ))}
       </div>
 
+      <LoadError msg={loadError} />
       {loading ? (
         <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading feedback...</p>
       ) : filtered.length === 0 ? (
