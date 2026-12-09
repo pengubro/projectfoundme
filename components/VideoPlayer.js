@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import 'plyr/dist/plyr.css'
 
 export default function VideoPlayer({ src, title, poster, onPlay }) {
   const containerRef = useRef(null)
@@ -148,8 +149,6 @@ export default function VideoPlayer({ src, title, poster, onPlay }) {
 
       {/* Plyr CSS */}
       <style>{`
-        @import url('https://cdn.plyr.io/3.7.8/plyr.css');
-
         .xpengu-player .plyr {
           --plyr-color-main: #ff3d3d;
           --plyr-video-background: #000;
