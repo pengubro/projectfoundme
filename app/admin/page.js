@@ -190,7 +190,7 @@ function VideoQueue({ supabase }) {
       .from('videos')
       .select(`
         id, title, video_url, thumbnail_url, duration_seconds,
-        created_at, source_site,
+        created_at,
         profiles:submitted_by ( username ),
         categories ( name )
       `)
@@ -201,7 +201,7 @@ function VideoQueue({ supabase }) {
     if (error) {
       const plain = await supabase
         .from('videos')
-        .select('id, title, video_url, thumbnail_url, duration_seconds, created_at, source_site, submitted_by, category_id')
+        .select('id, title, video_url, thumbnail_url, duration_seconds, created_at, submitted_by, category_id')
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
 
@@ -230,6 +230,21 @@ function VideoQueue({ supabase }) {
     setLoading(false)
   }
 
+  // Updates videos and quietly skips optional columns your table doesn't have
+  const updateVideos = async (fields, apply) => {
+    const f = { ...fields }
+    for (let i = 0; i < 6; i++) {
+      const { data, error } = await apply(supabase.from('videos').update(f)).select('id')
+      if (!error) {
+        return (data || []).length ? null : { message: 'Nothing was updated. The database blocked it (admin update policy missing).' }
+      }
+      const m = error.message.match(/'(\w+)' column/) || error.message.match(/column \w+\.(\w+)/) || error.message.match(/column "?(\w+)"? of/)
+      if (m && m[1] in f && m[1] !== 'status') { delete f[m[1]]; continue }
+      return error
+    }
+    return { message: 'Update failed' }
+  }
+
   const openApproveModal = (video) => {
     setApproveModal(video)
     setCurationScore(75)
@@ -239,12 +254,12 @@ function VideoQueue({ supabase }) {
   const confirmApprove = async () => {
     if (!approveModal) return
     setProcessing(true)
-    const { error } = await supabase.from('videos').update({
+    const error = await updateVideos({
       status: 'approved',
       reviewed_at: new Date().toISOString(),
       curation_score: curationScore,
       curation_note: curationNote.trim() || null,
-    }).eq('id', approveModal.id)
+    }, q => q.eq('id', approveModal.id))
     if (error) {
       setLoadError('Approve failed: ' + error.message)
       setProcessing(false)
@@ -260,11 +275,11 @@ function VideoQueue({ supabase }) {
   const reject = async (id) => {
     if (!rejectReason.trim()) return
     setProcessing(true)
-    const { error } = await supabase.from('videos').update({
+    const error = await updateVideos({
       status: 'rejected',
       rejection_reason: rejectReason,
       reviewed_at: new Date().toISOString(),
-    }).eq('id', id)
+    }, q => q.eq('id', id))
     if (error) {
       setLoadError('Reject failed: ' + error.message)
       setProcessing(false)
@@ -278,9 +293,10 @@ function VideoQueue({ supabase }) {
 
   const approveSelected = async () => {
     setProcessing(true)
-    const { error } = await supabase.from('videos')
-      .update({ status: 'approved', reviewed_at: new Date().toISOString() })
-      .in('id', selected)
+    const error = await updateVideos(
+      { status: 'approved', reviewed_at: new Date().toISOString() },
+      q => q.in('id', selected)
+    )
     if (error) {
       setLoadError('Approve failed: ' + error.message)
       setProcessing(false)
@@ -382,7 +398,6 @@ function VideoQueue({ supabase }) {
                   </p>
                   <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
                     {v.categories && <Badge color="#2a78d6" bg="rgba(42,120,214,0.12)">{v.categories.name}</Badge>}
-                    {v.source_site && <Badge>{v.source_site}</Badge>}
                     <span style={{ fontSize: '0.75rem', color: 'var(--text2)' }}>
                       by {v.profiles?.username || 'unknown'} -- {timeAgo(v.created_at)}
                     </span>
