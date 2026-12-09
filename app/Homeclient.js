@@ -196,6 +196,7 @@ export default function Home() {
   const [categories, setCategories] = useState([])
   const [activeCategory, setActiveCategory] = useState(null)
   const [loadingVideos, setLoadingVideos] = useState(true)
+  const [feedError, setFeedError] = useState('')
   const [totalCount, setTotalCount] = useState(0)
 
   const typewriterPhrases = [
@@ -256,7 +257,8 @@ export default function Home() {
 
     query = query.limit(30)
 
-    const { data, count } = await query
+    const { data, count, error } = await query
+    setFeedError(error ? error.message : '')
     setVideos(data || [])
     setTotalCount(count || 0)
     setLoadingVideos(false)
@@ -494,8 +496,8 @@ export default function Home() {
             </div>
           ) : videos.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text2)' }}>
-              <p style={{ fontSize: '1rem', fontWeight: 600 }}>No videos yet.</p>
-              <p style={{ fontSize: '0.875rem', marginTop: '0.5rem' }}>The vault is being stocked. Check back soon.</p>
+              <p style={{ fontSize: '1rem', fontWeight: 600 }}>{feedError ? 'Could not load videos.' : 'No videos yet.'}</p>
+              <p style={{ fontSize: '0.875rem', marginTop: '0.5rem' }}>{feedError ? feedError : 'The vault is being stocked. Check back soon.'}</p>
             </div>
           ) : (
             <div className="vgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '14px' }}>
