@@ -129,6 +129,8 @@ export default function VideoCard({ video, index }) {
           <img
             src={thumbnail}
             alt={video.title}
+            loading="lazy"
+            decoding="async"
             style={{
               position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover',
               transform: hovered ? 'scale(1.08)' : 'scale(1)',
