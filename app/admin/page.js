@@ -178,12 +178,15 @@ function VideoQueue({ supabase }) {
   const [curationScore, setCurationScore] = useState(75)
   const [curationNote, setCurationNote] = useState('')
   const [processing, setProcessing] = useState(false)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => { fetchVideos() }, [])
 
   const fetchVideos = async () => {
     setLoading(true)
-    const { data } = await supabase
+    setLoadError('')
+
+    let { data, error } = await supabase
       .from('videos')
       .select(`
         id, title, video_url, thumbnail_url, duration_seconds,
@@ -193,6 +196,36 @@ function VideoQueue({ supabase }) {
       `)
       .eq('status', 'pending')
       .order('created_at', { ascending: true })
+
+    // If the joined query fails, load plain rows and attach username and category ourselves
+    if (error) {
+      const plain = await supabase
+        .from('videos')
+        .select('id, title, video_url, thumbnail_url, duration_seconds, created_at, source_site, submitted_by, category_id')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true })
+
+      if (plain.error) {
+        setLoadError(plain.error.message)
+        setVideos([])
+        setLoading(false)
+        return
+      }
+
+      const rows = plain.data || []
+      const userIds = [...new Set(rows.map(r => r.submitted_by).filter(Boolean))]
+      const catIds = [...new Set(rows.map(r => r.category_id).filter(Boolean))]
+      const [pr, cr] = await Promise.all([
+        userIds.length ? supabase.from('profiles').select('id, username').in('id', userIds) : { data: [] },
+        catIds.length ? supabase.from('categories').select('id, name').in('id', catIds) : { data: [] },
+      ])
+      data = rows.map(r => ({
+        ...r,
+        profiles: (pr.data || []).find(p => p.id === r.submitted_by) || null,
+        categories: (cr.data || []).find(c => c.id === r.category_id) || null,
+      }))
+    }
+
     setVideos(data || [])
     setLoading(false)
   }
@@ -206,12 +239,17 @@ function VideoQueue({ supabase }) {
   const confirmApprove = async () => {
     if (!approveModal) return
     setProcessing(true)
-    await supabase.from('videos').update({
+    const { error } = await supabase.from('videos').update({
       status: 'approved',
       reviewed_at: new Date().toISOString(),
       curation_score: curationScore,
       curation_note: curationNote.trim() || null,
     }).eq('id', approveModal.id)
+    if (error) {
+      setLoadError('Approve failed: ' + error.message)
+      setProcessing(false)
+      return
+    }
     setApproveModal(null)
     setCurationScore(75)
     setCurationNote('')
@@ -222,11 +260,16 @@ function VideoQueue({ supabase }) {
   const reject = async (id) => {
     if (!rejectReason.trim()) return
     setProcessing(true)
-    await supabase.from('videos').update({
+    const { error } = await supabase.from('videos').update({
       status: 'rejected',
       rejection_reason: rejectReason,
       reviewed_at: new Date().toISOString(),
     }).eq('id', id)
+    if (error) {
+      setLoadError('Reject failed: ' + error.message)
+      setProcessing(false)
+      return
+    }
     setRejectModal(null)
     setRejectReason('')
     await fetchVideos()
@@ -235,9 +278,14 @@ function VideoQueue({ supabase }) {
 
   const approveSelected = async () => {
     setProcessing(true)
-    await supabase.from('videos')
+    const { error } = await supabase.from('videos')
       .update({ status: 'approved', reviewed_at: new Date().toISOString() })
       .in('id', selected)
+    if (error) {
+      setLoadError('Approve failed: ' + error.message)
+      setProcessing(false)
+      return
+    }
     setSelected([])
     await fetchVideos()
     setProcessing(false)
@@ -271,6 +319,16 @@ function VideoQueue({ supabase }) {
           </Btn>
         </div>
       </div>
+
+      {loadError && (
+        <div style={{
+          background: 'rgba(255,61,61,0.1)', border: '1px solid rgba(255,61,61,0.3)',
+          borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1rem',
+          color: '#ff6b6b', fontSize: '0.85rem', fontWeight: 500,
+        }}>
+          {loadError}
+        </div>
+      )}
 
       {loading ? (
         <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading queue...</p>
