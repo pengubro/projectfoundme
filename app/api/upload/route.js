@@ -43,8 +43,17 @@ const LIMITS = {
 export async function POST(request) {
   try {
     // Tell us exactly which setting is missing instead of a blank 500
-    const need = ['R2_ENDPOINT', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'NEXT_PUBLIC_R2_PUBLIC_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']
-    const missing = need.filter((k) => !process.env[k])
+    // Public vars are baked in at build time, so they must be written out literally here
+    const checks = {
+      R2_ENDPOINT: process.env.R2_ENDPOINT,
+      R2_BUCKET_NAME: process.env.R2_BUCKET_NAME,
+      R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+      R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+      NEXT_PUBLIC_R2_PUBLIC_URL: process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
+      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    }
+    const missing = Object.keys(checks).filter((k) => !checks[k])
     if (missing.length) {
       return NextResponse.json({ error: `Server is missing: ${missing.join(', ')}` }, { status: 500 })
     }
