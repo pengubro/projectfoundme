@@ -42,6 +42,13 @@ const LIMITS = {
 
 export async function POST(request) {
   try {
+    // Tell us exactly which setting is missing instead of a blank 500
+    const need = ['R2_ENDPOINT', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'NEXT_PUBLIC_R2_PUBLIC_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']
+    const missing = need.filter((k) => !process.env[k])
+    if (missing.length) {
+      return NextResponse.json({ error: `Server is missing: ${missing.join(', ')}` }, { status: 500 })
+    }
+
     // 1. Must be signed in
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -91,6 +98,6 @@ export async function POST(request) {
     return NextResponse.json({ uploadUrl, publicUrl, key })
   } catch (err) {
     console.error('Upload sign error:', err)
-    return NextResponse.json({ error: 'Could not start upload.' }, { status: 500 })
+    return NextResponse.json({ error: `Could not start upload: ${err?.message || 'unknown error'}` }, { status: 500 })
   }
 }
