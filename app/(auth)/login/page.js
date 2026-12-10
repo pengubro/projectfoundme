@@ -215,7 +215,7 @@ export default function LoginPage() {
           <Link href="/register" style={{
             color: 'var(--accent)', fontWeight: 700, textDecoration: 'none',
           }}>
-            Create one — it's free
+            Create one. It's free
           </Link>
         </p>
       </div>
