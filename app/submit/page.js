@@ -346,7 +346,7 @@ export default function SubmitPage() {
                   Drop your video here or click to browse
                 </p>
                 <p style={{ color: 'var(--text2)', fontSize: '0.825rem' }}>
-                  MP4 (best), WebM or MOV — max 2GB
+                  MP4 (best), WebM or MOV, max 2GB
                 </p>
               </div>
             ) : (
@@ -540,13 +540,13 @@ export default function SubmitPage() {
                 'All performers must be 18+ and content must be fully consensual',
                 'No content that has been leaked or shared without consent',
                 'No illegal content of any kind',
-                'Submitting does not guarantee approval — quality standard is brutal',
+                'Submitting does not guarantee approval. The quality standard is brutal',
               ].map((rule, i) => (
                 <li key={i} style={{
                   fontSize: '0.825rem', color: 'var(--text2)',
                   display: 'flex', alignItems: 'flex-start', gap: '0.5rem',
                 }}>
-                  <span style={{ color: 'var(--accent)', marginTop: '1px', flexShrink: 0 }}>—</span>
+                  <span style={{ color: 'var(--accent)', marginTop: '1px', flexShrink: 0 }}>•</span>
                   {rule}
                 </li>
               ))}
