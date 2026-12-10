@@ -523,7 +523,7 @@ function VideoQueue({ supabase }) {
               }}>
                 Why it made the cut
                 <span style={{ fontSize: '0.72rem', fontWeight: 400, color: 'var(--text2)', marginLeft: '6px', textTransform: 'none' }}>
-                  (optional — shown to users)
+                  (optional, shown to users)
                 </span>
               </label>
               <textarea
