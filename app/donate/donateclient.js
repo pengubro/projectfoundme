@@ -334,7 +334,7 @@ export default function DonatePage() {
           }}>
             He does not want fame. He does not want followers.
             He just watches the internet so you do not have to
-            and curates the best of it — anonymously, with taste and with zero corporate agenda.
+            and curates the best of it, anonymously, with taste and with zero corporate agenda.
           </p>
 
           {/* Stats row */}
@@ -433,7 +433,7 @@ export default function DonatePage() {
             <p style={{ fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.7, margin: 0 }}>
               Not a company. Not a VC-backed startup. Not an algorithm.
               One person who built something real from scratch, stays anonymous by choice for peace as he wants no one to know him,
-              and genuinely does not care about clout — only quality.
+              and genuinely does not care about clout. Only quality.
               If you like what xPengu is, this is where it comes from.
             </p>
           </div>
@@ -567,7 +567,7 @@ export default function DonatePage() {
           textAlign: 'center', fontSize: '0.75rem',
           color: 'var(--text2)', marginTop: '10px', opacity: 0.6,
         }}>
-          Opens Ko-fi — pay with card or PayPal. Safe, quick, no account needed.
+          Opens Ko-fi. Pay with card or PayPal. Safe, quick, no account needed.
         </p>
       </div>
 
@@ -688,7 +688,7 @@ export default function DonatePage() {
           <p style={{ fontSize: '0.825rem', color: 'var(--text2)', lineHeight: 1.7, margin: 0 }}>
             Got a problem with the site or the admin? Reach out.
             You will get a real response from a real person.
-            No legal threats needed — just talk.{' '}
+            No legal threats needed. Just talk.{' '}
             <Link href="/dmca" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               DMCA requests go here.
             </Link>
