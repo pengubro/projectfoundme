@@ -18,35 +18,35 @@ This platform is operated by a private individual. We collect the minimum data n
     content: `We collect the following information:
 
 ACCOUNT INFORMATION
-— Email address (used for authentication only)
-— Username (chosen by you, displayed publicly)
-— Display name and bio (optional, set by you)
+• Email address (used for authentication only)
+• Username (chosen by you, displayed publicly)
+• Display name and bio (optional, set by you)
 
 USAGE DATA
-— Videos you watch (stored locally for recommendations, not tracked externally)
-— Videos you save to Watch Later
-— Comments and reactions you post
-— Videos you submit for review
+• Videos you watch (stored locally for recommendations, not tracked externally)
+• Videos you save to Watch Later
+• Comments and reactions you post
+• Videos you submit for review
 
 TECHNICAL DATA
-— IP address (collected by Cloudflare for security and DDoS protection)
-— Browser type and device information (collected by Cloudflare)
-— Page views and navigation (collected via Cloudflare Analytics — privacy-friendly, no personal tracking)
+• IP address (collected by Cloudflare for security and DDoS protection)
+• Browser type and device information (collected by Cloudflare)
+• Page views and navigation (collected via Cloudflare Analytics, which is privacy-friendly with no personal tracking)
 
 PAYMENT DATA
-— We do not store payment information. Payments are processed by third-party providers (Ko-fi, Stripe) under their own privacy policies.`,
+• We do not store payment information. Payments are processed by third-party providers (Ko-fi, Stripe) under their own privacy policies.`,
   },
   {
     id: 'use',
     title: '3. How We Use Your Information',
     content: `We use your information exclusively to:
 
-— Operate and improve the platform
-— Authenticate your account and keep it secure
-— Display your profile information as you have set it
-— Process content submissions and moderation
-— Respond to support and legal requests
-— Detect and prevent abuse, spam, and policy violations
+• Operate and improve the platform
+• Authenticate your account and keep it secure
+• Display your profile information as you have set it
+• Process content submissions and moderation
+• Respond to support and legal requests
+• Detect and prevent abuse, spam, and policy violations
 
 We do not use your information for advertising profiling. We do not sell your data to any third party. Ever.`,
   },
@@ -64,9 +64,9 @@ We implement reasonable technical and organizational measures to protect your da
     title: '5. Cookies & Local Storage',
     content: `xPengu uses minimal cookies and local storage:
 
-— Age verification status (stored in your browser's localStorage — never sent to our servers)
-— Authentication session token (required for login — stored as a secure cookie)
-— Theme preference (stored locally)
+• Age verification status (stored in your browser's localStorage and never sent to our servers)
+• Authentication session token (required for login, stored as a secure cookie)
+• Theme preference (stored locally)
 
 We do not use tracking cookies. We do not use advertising cookies. We do not use third-party analytics that track you across websites.`,
   },
@@ -75,10 +75,10 @@ We do not use tracking cookies. We do not use advertising cookies. We do not use
     title: '6. Third-Party Services',
     content: `xPengu uses the following third-party services:
 
-SUPABASE — Database and authentication. Privacy policy at supabase.com/privacy
-CLOUDFLARE — Hosting, CDN, and storage. Privacy policy at cloudflare.com/privacypolicy
-KO-FI — Donation processing. Privacy policy at ko-fi.com/privacy
-STRIPE — Payment processing (when enabled). Privacy policy at stripe.com/privacy
+SUPABASE: Database and authentication. Privacy policy at supabase.com/privacy
+CLOUDFLARE: Hosting, CDN, and storage. Privacy policy at cloudflare.com/privacypolicy
+KO-FI: Donation processing. Privacy policy at ko-fi.com/privacy
+STRIPE: Payment processing (when enabled). Privacy policy at stripe.com/privacy
 
 Each third-party service has its own privacy policy. We are not responsible for their data practices.`,
   },
@@ -87,10 +87,10 @@ Each third-party service has its own privacy policy. We are not responsible for 
     title: '7. Your Rights',
     content: `You have the following rights regarding your data:
 
-— ACCESS: You can view your profile data at any time in your account settings.
-— CORRECTION: You can update your display name, bio, and other profile information at any time.
-— DELETION: You can request deletion of your account and associated data by contacting us. We will process deletion requests within 30 days.
-— PORTABILITY: You can request a copy of your data by contacting us.
+• ACCESS: You can view your profile data at any time in your account settings.
+• CORRECTION: You can update your display name, bio, and other profile information at any time.
+• DELETION: You can request deletion of your account and associated data by contacting us. We will process deletion requests within 30 days.
+• PORTABILITY: You can request a copy of your data by contacting us.
 
 To exercise any of these rights, reach out via our contact page.`,
   },
