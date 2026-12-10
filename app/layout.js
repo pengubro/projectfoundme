@@ -49,7 +49,7 @@ export const metadata = {
         url: `${BASE_URL}/og-image.jpg`,
         width: 1200,
         height: 630,
-        alt: 'xPengu — The Top 1% Human Curated Adult Platform',
+        alt: 'xPengu: The Top 1% Human Curated Adult Platform',
       },
     ],
   },
@@ -77,7 +77,7 @@ export const metadata = {
 
   // ── Icons ────────────────────────────────────────────────────────────────
   icons: {
-    icon: '/favicon.ico',
+    icon: '/icon.svg',
     shortcut: '/favicon.ico',
   },
 
