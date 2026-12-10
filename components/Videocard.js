@@ -24,7 +24,7 @@ const isNew = (dateStr) => {
   return (Date.now() - new Date(dateStr)) < 1000 * 60 * 60 * 24 * 3
 }
 
-// Score color — green at 90+, yellow at 70+, red below
+// Score color: green at 90+, yellow at 70+, red below
 const scoreColor = (score) => {
   if (!score) return '#888'
   if (score >= 90) return '#1baf7a'
@@ -140,7 +140,7 @@ export default function VideoCard({ video, index }) {
           />
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top,rgba(0,0,0,0.88) 0%,rgba(0,0,0,0.15) 50%,transparent 100%)' }} />
 
-          {/* Curation note on hover — the golden differentiator */}
+          {/* Curation note on hover: the golden differentiator */}
           {note && hovered && (
             <div style={{
               position: 'absolute', inset: 0, zIndex: 15,
@@ -172,7 +172,7 @@ export default function VideoCard({ video, index }) {
             </div>
           )}
 
-          {/* Play button — hidden when note is showing */}
+          {/* Play button: hidden when note is showing */}
           {!note && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: hovered ? 1 : 0, transition: 'opacity 0.22s ease', zIndex: 14 }}>
               {video.is_premium_only ? (
