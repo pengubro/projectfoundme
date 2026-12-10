@@ -26,7 +26,7 @@ export async function generateMetadata({ params }) {
   const score = video.curation_score ? ` Curation score: ${video.curation_score}/100.` : ''
   const description = video.description
     ? video.description.slice(0, 155)
-    : `Watch ${video.title} on xPengu — hand-picked ${category} content.${score} Top 1% only.`
+    : `Watch ${video.title} on xPengu. Hand-picked ${category} content.${score} Top 1% only.`
 
   return {
     title: `${video.title} | xPengu`,
