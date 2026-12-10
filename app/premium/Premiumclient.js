@@ -89,7 +89,7 @@ const FEATURES = [
 const FAQS = [
   {
     q: 'When does Premium launch?',
-    a: 'We\'re putting the final touches on payments. Join the waitlist and you\'ll be the first to know — plus get a launch discount.',
+    a: 'We\'re putting the final touches on payments. Join the waitlist and you\'ll be the first to know, plus get a launch discount.',
   },
   {
     q: 'Will there be a free trial?',
