@@ -85,12 +85,12 @@ export default function RegisterPage() {
       return
     }
 
-    // Show success — user needs to confirm email
+    // Show success: user needs to confirm email
     setSuccess(true)
     setLoading(false)
   }
 
-  // Success state — email confirmation sent
+  // Success state: email confirmation sent
   if (success) {
     return (
       <div style={{
