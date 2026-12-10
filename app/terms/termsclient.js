@@ -24,10 +24,10 @@ The platform is operated anonymously by a private individual. The operator reser
     title: '3. Age Verification',
     content: `xPengu contains sexually explicit material intended exclusively for adults. By proceeding past the age gate, you represent and warrant that:
 
-— You are at least 18 years of age (or the legal age of majority in your jurisdiction).
-— You understand that this site contains adult content.
-— You are not accessing this site from a jurisdiction where such content is prohibited.
-— You will not allow any minor to access this site through your device or account.
+• You are at least 18 years of age (or the legal age of majority in your jurisdiction).
+• You understand that this site contains adult content.
+• You are not accessing this site from a jurisdiction where such content is prohibited.
+• You will not allow any minor to access this site through your device or account.
 
 Any attempt to circumvent our age verification process is a violation of these terms and may be a violation of applicable law.`,
   },
@@ -36,10 +36,10 @@ Any attempt to circumvent our age verification process is a violation of these t
     title: '4. Content Standards',
     content: `All content on xPengu must meet the following standards without exception:
 
-— All performers must be and appear to be at least 18 years of age.
-— All content must depict consensual activities between adults.
-— No content depicting minors, non-consensual acts, or illegal activities will be tolerated.
-— Content involving minors will result in immediate removal, permanent ban, and referral to relevant law enforcement authorities without exception.
+• All performers must be and appear to be at least 18 years of age.
+• All content must depict consensual activities between adults.
+• No content depicting minors, non-consensual acts, or illegal activities will be tolerated.
+• Content involving minors will result in immediate removal, permanent ban, and referral to relevant law enforcement authorities without exception.
 
 xPengu takes these standards seriously. We review every submission manually. If you encounter any content that appears to violate these standards, report it immediately using the report function on the video page.`,
   },
@@ -48,10 +48,10 @@ xPengu takes these standards seriously. We review every submission manually. If 
     title: '5. User Submissions',
     content: `By submitting content to xPengu, you represent and warrant that:
 
-— You own the content or have explicit permission from the copyright holder to submit it.
-— All performers depicted are adults who have given their informed consent to the creation and distribution of the content.
-— The content does not violate any applicable laws.
-— You grant xPengu a non-exclusive, royalty-free license to host, display, and distribute the submitted content on the platform.
+• You own the content or have explicit permission from the copyright holder to submit it.
+• All performers depicted are adults who have given their informed consent to the creation and distribution of the content.
+• The content does not violate any applicable laws.
+• You grant xPengu a non-exclusive, royalty-free license to host, display, and distribute the submitted content on the platform.
 
 Submitting content you do not own or have permission to distribute is a violation of these terms and may expose you to legal liability. xPengu reserves the right to remove any submission without notice or explanation.`,
   },
