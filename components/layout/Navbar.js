@@ -99,7 +99,9 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 flex items-center justify-between h-16">
 
         {/* Logo */}
-        <XPenguLogo size="hero" />
+        <Link href="/" aria-label="xPengu home" style={{ textDecoration: 'none', display: 'flex' }}>
+          <XPenguLogo size="navbar" />
+        </Link>
 
         {/* Desktop Nav links */}
         <div className="hidden md:flex items-center gap-6">
