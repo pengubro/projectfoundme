@@ -218,6 +218,13 @@ export default function Home() {
   }, [active, activeCategory])
 
   const fetchCategories = async () => {
+    try {
+      const r = await fetch('/api/feed?kind=categories')
+      if (r.ok) {
+        const j = await r.json()
+        if (j.categories) { setCategories(j.categories); return }
+      }
+    } catch (e) {}
     const { data } = await supabase
       .from('categories')
       .select('id, name, slug')
@@ -227,6 +234,19 @@ export default function Home() {
 
   const fetchVideos = async () => {
     setLoadingVideos(true)
+
+    // Fast path: cached copy from the edge. Falls back to a direct query if it fails.
+    try {
+      const r = await fetch(`/api/feed?tab=${encodeURIComponent(active)}&category=${encodeURIComponent(activeCategory || '')}`)
+      if (r.ok) {
+        const j = await r.json()
+        setFeedError('')
+        setVideos(j.videos || [])
+        setTotalCount(j.count || 0)
+        setLoadingVideos(false)
+        return
+      }
+    } catch (e) {}
 
     let query = supabase
       .from('videos')
