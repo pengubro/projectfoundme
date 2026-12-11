@@ -1,7 +1,16 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
+const NEEDS_AUTH_CHECK = ['/submit', '/profile', '/playlists', '/admin', '/login', '/register']
+
 export async function middleware(request) {
+  // Public pages (home, videos, legal) need no login check, so visitors there
+  // cost zero database calls. This is what keeps big traffic cheap.
+  const path = request.nextUrl.pathname
+  if (!NEEDS_AUTH_CHECK.some((r) => path.startsWith(r))) {
+    return NextResponse.next()
+  }
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
