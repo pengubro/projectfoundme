@@ -77,9 +77,14 @@ export const metadata = {
 
   // ── Icons ────────────────────────────────────────────────────────────────
   icons: {
-    icon: '/icon.svg',
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    apple: '/apple-touch-icon.png',
     shortcut: '/favicon.ico',
   },
+  manifest: '/site.webmanifest',
 
   // ── Verification (add these when you set up Google Search Console) ───────
   // verification: {
