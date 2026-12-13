@@ -144,6 +144,7 @@ export default function Home() {
     'hours on xHamster?',
   ]
   const typewriterText = useTypewriter(typewriterPhrases, { speed: 55, deleteSpeed: 30, pause: 2200 })
+  const longestPhrase = typewriterPhrases.reduce((a, b) => (b.length > a.length ? b : a), '')
 
   useEffect(() => {
     setMounted(true)
@@ -226,6 +227,7 @@ export default function Home() {
     <main style={{ background: 'var(--background)', minHeight: '100vh' }}>
       <style>{`
         @keyframes pulseRing { 0%{transform:scale(1);opacity:1} 100%{transform:scale(1.05);opacity:0} }
+        @keyframes riseIn { from{transform:translateY(14px)} to{transform:translateY(0)} }
         @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
         @keyframes gradShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
         @keyframes glowBreath { 0%,100%{opacity:0.5} 50%{opacity:1} }
@@ -265,7 +267,7 @@ export default function Home() {
             background: 'rgba(255,61,61,0.08)', border: '1px solid rgba(255,61,61,0.2)',
             color: 'var(--accent)', fontSize: '11px', fontWeight: 800,
             textTransform: 'uppercase', letterSpacing: '0.12em',
-            animation: loaded ? 'badgePop 0.5s ease both' : 'none',
+            animation: 'badgePop 0.5s ease both',
           }}>
             <Flame size={11} /> Top 1% Only
           </div>
@@ -277,7 +279,7 @@ export default function Home() {
               <p style={{
                 fontSize: 'clamp(1rem,1.6vw,1.15rem)', fontWeight: 500, color: 'var(--text2)',
                 margin: '0 0 6px', lineHeight: 1.5,
-                animation: loaded ? 'fadeUp 0.6s ease 0.1s both' : 'none',
+                animation: 'riseIn 0.6s ease 0.1s both',
               }}>
                 The perfect video you've been hunting for
               </p>
@@ -289,9 +291,11 @@ export default function Home() {
                 background: 'linear-gradient(90deg,#ff3d3d 0%,#ff9500 40%,#ff3d3d 100%)',
                 backgroundSize: '200% auto',
                 WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                animation: loaded ? 'fadeUp 0.6s ease 0.2s both, gradShift 4s ease infinite' : 'none',
-                minHeight: '1.2em',
+                animation: 'riseIn 0.6s ease 0.2s both, gradShift 4s ease infinite',
+                display: 'grid',
               }}>
+                <span aria-hidden="true" style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{longestPhrase}</span>
+                <span style={{ gridArea: '1 / 1' }}>
                 {typewriterText}
                 <span style={{
                   display: 'inline-block', width: '3px', height: '0.85em',
@@ -299,13 +303,14 @@ export default function Home() {
                   animation: 'cursorBlink 1s step-end infinite',
                   WebkitTextFillColor: '#ff3d3d',
                 }} />
+                </span>
               </h1>
 
               {/* Line 3 */}
               <h2 style={{
                 fontSize: 'clamp(1.4rem,3vw,2.4rem)', fontWeight: 900, lineHeight: 1.1,
                 letterSpacing: '-0.025em', margin: '0 0 4px', color: 'var(--text)',
-                animation: loaded ? 'fadeUp 0.6s ease 0.3s both' : 'none',
+                animation: 'riseIn 0.6s ease 0.3s both',
               }}>
                 Yeah, it's already on the first page on our site.{' '}
                 <span style={{ color: 'var(--text2)', fontWeight: 400, fontSize: '0.75em' }}>heheh</span>
@@ -315,7 +320,7 @@ export default function Home() {
               <p style={{
                 fontSize: 'clamp(1.1rem,2vw,1.5rem)', fontWeight: 700, fontStyle: 'italic',
                 color: 'var(--text2)', margin: '0 0 20px',
-                animation: loaded ? 'fadeUp 0.6s ease 0.38s both' : 'none',
+                animation: 'riseIn 0.6s ease 0.38s both',
               }}>
                 You're welcome.
               </p>
@@ -324,7 +329,7 @@ export default function Home() {
               <p style={{
                 fontSize: '13.5px', color: 'var(--text2)', lineHeight: 1.85,
                 maxWidth: '560px', margin: 0,
-                animation: loaded ? 'fadeUp 0.6s ease 0.48s both' : 'none',
+                animation: 'riseIn 0.6s ease 0.48s both',
               }}>
                 Every video on xPengu passed a brutal curation filter. Join the community
                 to help each other find the best content of your type for free and enjoy
@@ -335,7 +340,7 @@ export default function Home() {
             {/* Stat strip */}
             <div style={{
               display: 'flex', flexDirection: 'column', gap: '12px',
-              animation: loaded ? 'fadeUp 0.6s ease 0.25s both' : 'none',
+              animation: 'riseIn 0.6s ease 0.25s both',
               minWidth: '180px',
             }}>
               {[
@@ -392,7 +397,8 @@ export default function Home() {
           </span>
         </div>
 
-        {/* Category pills from DB */}
+        {/* Category pills from DB (space is reserved so nothing jumps when they load) */}
+        {categories.length === 0 && <div aria-hidden="true" style={{ height: '37px', marginBottom: '18px' }} />}
         {categories.length > 0 && (
           <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '10px', marginBottom: '18px' }}>
             <button
@@ -440,7 +446,7 @@ export default function Home() {
         <NudgeStrip seen={videos.length} />
 
         {/* Video grid */}
-        {mounted && (
+        {(
           loadingVideos ? (
             <div className="vgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '14px' }}>
               {Array.from({ length: 10 }).map((_, i) => (
