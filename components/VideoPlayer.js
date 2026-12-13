@@ -2,10 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import 'plyr/dist/plyr.css'
 
-export default function VideoPlayer({ src, title, poster, onPlay }) {
+export default function VideoPlayer({ src, sources, title, poster, onPlay, theater: theaterProp, onToggleTheater }) {
+  // sources = [{ h: 1080, url }, { h: 720, url }, ...]. With two or more, the player shows a quality menu.
+  const sizes = (sources || []).map(s => s.h)
+  const hasQuality = sizes.length > 1
   const containerRef = useRef(null)
   const playerRef = useRef(null)
-  const [theater, setTheater] = useState(false)
+  const [theaterLocal, setTheaterLocal] = useState(false)
+  const theater = theaterProp !== undefined ? theaterProp : theaterLocal
+  const toggleTheater = onToggleTheater || (() => setTheaterLocal(t => !t))
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
@@ -35,7 +40,10 @@ export default function VideoPlayer({ src, title, poster, onPlay }) {
           'pip',
           'fullscreen',
         ],
-        settings: ['quality', 'speed'],
+        settings: hasQuality ? ['quality', 'speed'] : ['speed'],
+        ...(hasQuality ? { quality: { default: Math.max(...sizes), options: sizes } } : {}),
+        volume: 1,
+        muted: false,
         speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
         keyboard: { focused: true, global: true },
         tooltips: { controls: true, seek: true },
@@ -81,7 +89,7 @@ export default function VideoPlayer({ src, title, poster, onPlay }) {
         playerRef.current = null
       }
     }
-  }, [src])
+  }, [src, hasQuality])
 
   return (
     <div style={{ position: 'relative' }}>
@@ -91,7 +99,7 @@ export default function VideoPlayer({ src, title, poster, onPlay }) {
         marginBottom: '0.5rem',
       }}>
         <button
-          onClick={() => setTheater(!theater)}
+          onClick={toggleTheater}
           style={{
             background: 'var(--surface2)',
             border: '1px solid rgba(255,255,255,0.08)',
@@ -142,7 +150,9 @@ export default function VideoPlayer({ src, title, poster, onPlay }) {
           poster={poster || ''}
           style={{ width: '100%', display: 'block' }}
         >
-          <source src={src} />
+          {hasQuality
+            ? sources.map(s => <source key={s.h} src={s.url} size={s.h} />)
+            : <source src={src} />}
           Your browser does not support HTML5 video.
         </video>
       </div>
@@ -157,6 +167,23 @@ export default function VideoPlayer({ src, title, poster, onPlay }) {
           --plyr-control-radius: 8px;
           --plyr-font-family: 'Inter', sans-serif;
           border-radius: inherit;
+        }
+
+        /* Keep tall or square videos inside the screen instead of running off it */
+        .xpengu-player .plyr video {
+          max-height: ${theater ? '88vh' : '74vh'};
+          object-fit: contain;
+          background: #000;
+        }
+        .xpengu-player .plyr--fullscreen-active video {
+          max-height: none;
+          height: 100%;
+        }
+
+        /* Volume slider always visible on desktop, not only on hover */
+        @media (min-width: 769px) {
+          .xpengu-player .plyr__volume { max-width: 130px; min-width: 100px; }
+          .xpengu-player .plyr__volume input[type=range] { opacity: 1; }
         }
 
         .xpengu-player .plyr--video .plyr__controls {
