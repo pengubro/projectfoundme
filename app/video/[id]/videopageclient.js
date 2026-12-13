@@ -94,6 +94,14 @@ export default function VideoPageClient() {
       return
     }
 
+    // Extra quality files and the hover preview live in their own columns.
+    // Fetched separately so the page still works if those columns don't exist yet.
+    try {
+      const { data: extra } = await supabase
+        .from('videos').select('renditions, preview_url').eq('id', v.id).single()
+      if (extra) Object.assign(v, extra)
+    } catch (e) {}
+
     setVideo(v)
     setLikeCount(v.like_count || 0)
 
@@ -258,6 +266,14 @@ export default function VideoPageClient() {
   const scoreColor = video.curation_score >= 80 ? '#1baf7a' : video.curation_score >= 60 ? '#ff9500' : '#ff6b6b'
   const videoSrc = video.file_url || video.video_url
 
+  // Free viewers get up to 720p, Premium gets everything (1080p and up)
+  const isPremiumUser = !!userProfile?.is_premium
+  const allRends = (Array.isArray(video.renditions) ? video.renditions : []).filter(r => r && r.url && r.h)
+  const playable = allRends
+    .filter(r => isPremiumUser || r.h <= 720)
+    .sort((a, b) => b.h - a.h)
+  const hasLockedQuality = !isPremiumUser && allRends.some(r => r.h > 720)
+
   return (
     <div style={{
       minHeight: '100vh',
@@ -276,13 +292,23 @@ export default function VideoPageClient() {
           {/* LEFT: Player + details */}
           <div>
             <VideoPlayer
-              src={videoSrc}
+              key={playable.map(r => r.h).join('-') || 'single'}
+              src={playable[0]?.url || videoSrc}
+              sources={playable.length > 1 ? playable : null}
               poster={video.thumbnail_url}
               title={video.title}
               onPlay={handlePlay}
               theater={theater}
               onToggleTheater={() => setTheater(t => !t)}
             />
+            {hasLockedQuality && (
+              <a href="/premium" style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.6rem',
+                fontSize: '0.78rem', fontWeight: 700, color: '#f5c518', textDecoration: 'none',
+              }}>
+                1080p is a Premium perk. Unlock it
+              </a>
+            )}
 
             <div style={{ marginTop: '1.25rem' }}>
 
