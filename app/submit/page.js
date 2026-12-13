@@ -6,6 +6,23 @@ import XPenguLogo from '@/components/xPenguLogo.js'
 import { uploadToR2 } from '@/lib/r2-upload'
 import { Upload, Video, FileText, Tag, Crown, CheckCircle, AlertCircle, X } from 'lucide-react'
 
+// Names made by the xPengu encoder: video_1080p.mp4, video_720p.mp4, video_480p.mp4, video_preview.mp4
+const qualityFromName = (name) => {
+  const m = /_(\d{3,4})p\.(mp4|webm|mov)$/i.exec(name || '')
+  return m ? parseInt(m[1], 10) : 0
+}
+const parseExtras = (files) => {
+  const seen = new Set()
+  const qualities = []
+  let preview = null
+  for (const f of files || []) {
+    if (/_preview\.(mp4|webm)$/i.test(f.name)) { preview = f; continue }
+    const h = qualityFromName(f.name)
+    if (h && !seen.has(h)) { seen.add(h); qualities.push({ file: f, h }) }
+  }
+  return { qualities, preview }
+}
+
 export default function SubmitPage() {
   const router = useRouter()
   const supabase = createClient()
@@ -28,6 +45,9 @@ export default function SubmitPage() {
   const [categoryId, setCategoryId] = useState('')
   const [videoFile, setVideoFile] = useState(null)
   const [thumbFile, setThumbFile] = useState(null)
+  const [extraFiles, setExtraFiles] = useState([])
+  const [videoHeight, setVideoHeight] = useState(0)
+  const extraInputRef = useRef(null)
   const [videoPreview, setVideoPreview] = useState(null)
   const [thumbPreview, setThumbPreview] = useState(null)
   const [duration, setDuration] = useState(0)
@@ -71,7 +91,7 @@ export default function SubmitPage() {
     // Get duration
     const vid = document.createElement('video')
     vid.src = url
-    vid.onloadedmetadata = () => setDuration(Math.round(vid.duration))
+    vid.onloadedmetadata = () => { setDuration(Math.round(vid.duration)); setVideoHeight(vid.videoHeight || 0) }
   }
 
   const handleThumbSelect = (file) => {
@@ -104,19 +124,33 @@ export default function SubmitPage() {
     setLoading(true)
 
     try {
-      // Progress: video fills 0-85% (or 0-95% with no thumbnail), thumbnail the next 10%, database the rest
-      const videoShare = thumbFile ? 85 : 95
-      const fileUrl = await uploadToR2(videoFile, 'videos', (p) =>
-        setUploadProgress(Math.round(p * videoShare))
-      )
+      // Everything that gets uploaded: main video, thumbnail, extra qualities, hover preview
+      const mainH = qualityFromName(videoFile.name) || videoHeight || 0
+      const extras = parseExtras(extraFiles)
+      extras.qualities = extras.qualities.filter(q => q.h !== mainH)
 
-      let thumbnailUrl = ''
-      if (thumbFile) {
-        setUploadStage('thumb')
-        thumbnailUrl = await uploadToR2(thumbFile, 'thumbnails', (p) =>
-          setUploadProgress(85 + Math.round(p * 10))
+      const jobs = [{ key: 'main', file: videoFile, folder: 'videos' }]
+      if (thumbFile) jobs.push({ key: 'thumb', file: thumbFile, folder: 'thumbnails' })
+      extras.qualities.forEach(q => jobs.push({ key: 'q' + q.h, file: q.file, folder: 'videos' }))
+      if (extras.preview) jobs.push({ key: 'preview', file: extras.preview, folder: 'videos' })
+
+      const totalBytes = jobs.reduce((sum, j) => sum + j.file.size, 0) || 1
+      let doneBytes = 0
+      const urls = {}
+      for (const j of jobs) {
+        setUploadStage(j.key === 'main' ? 'video' : j.key === 'thumb' ? 'thumb' : 'extra')
+        urls[j.key] = await uploadToR2(j.file, j.folder, (p) =>
+          setUploadProgress(Math.round(((doneBytes + p * j.file.size) / totalBytes) * 95))
         )
+        doneBytes += j.file.size
       }
+      const fileUrl = urls.main
+      const thumbnailUrl = urls.thumb || ''
+
+      const rends = []
+      if (mainH) rends.push({ h: mainH, url: fileUrl })
+      extras.qualities.forEach(q => rends.push({ h: q.h, url: urls['q' + q.h] }))
+      rends.sort((x, y) => y.h - x.h)
 
       setUploadStage('saving')
       setUploadProgress(97)
@@ -132,12 +166,20 @@ export default function SubmitPage() {
         category_id: categoryId,
         submitted_by: user.id,
         is_premium_only: false,
+        ...(rends.length > 1 ? { renditions: rends } : {}),
+        ...(urls.preview ? { preview_url: urls.preview } : {}),
       }
 
       // Save as pending first (this always works), then promote to live if you're admin
-      const ins = await supabase.from('videos').insert({
-        ...baseRow, status: 'pending', is_admin_curated: isAdmin,
-      })
+      const row = { ...baseRow, status: 'pending', is_admin_curated: isAdmin }
+      let ins
+      for (let i = 0; i < 3; i++) {
+        ins = await supabase.from('videos').insert(row)
+        const m = ins.error && (ins.error.message.match(/'(\w+)' column/) || ins.error.message.match(/column \w+\.(\w+)/))
+        // quality columns missing (SQL not run yet): save without them rather than fail
+        if (m && (m[1] === 'renditions' || m[1] === 'preview_url')) { delete row[m[1]]; continue }
+        break
+      }
       const dbError = ins.error
       let approved = false
 
@@ -287,6 +329,7 @@ export default function SubmitPage() {
             <p style={{ color: 'var(--text2)', fontSize: '0.875rem' }}>
               {uploadStage === 'video' ? 'Uploading video to secure storage...' :
                uploadStage === 'thumb' ? 'Uploading thumbnail...' :
+               uploadStage === 'extra' ? 'Uploading extra qualities...' :
                'Saving...'}
             </p>
           </div>
@@ -429,6 +472,47 @@ export default function SubmitPage() {
               accept="image/*"
               style={{ display: 'none' }}
               onChange={e => handleThumbSelect(e.target.files[0])}
+            />
+          </div>
+
+          {/* Extra qualities + hover preview (optional) */}
+          <div>
+            <label style={{
+              display: 'block', fontSize: '0.8rem', fontWeight: 700,
+              color: 'var(--text2)', marginBottom: '0.6rem',
+              textTransform: 'uppercase', letterSpacing: '0.08em',
+            }}>
+              Extra qualities + hover preview (optional)
+            </label>
+            <button
+              type="button"
+              onClick={() => extraInputRef.current?.click()}
+              style={{
+                width: '100%', padding: '0.875rem', borderRadius: '12px',
+                border: '1px dashed rgba(255,255,255,0.12)',
+                background: 'var(--surface)', cursor: 'pointer',
+                color: 'var(--text2)', fontSize: '0.875rem', fontWeight: 600,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+              }}
+            >
+              <Upload size={15} />
+              {extraFiles.length ? `${extraFiles.length} file(s) selected` : 'Add the encoded files (name_480p.mp4, name_preview.mp4, ...)'}
+            </button>
+            {extraFiles.length > 0 && (() => {
+              const ex = parseExtras(extraFiles)
+              return (
+                <p style={{ fontSize: '0.78rem', color: 'var(--text2)', marginTop: '0.5rem' }}>
+                  Found: {ex.qualities.length ? ex.qualities.map(q => q.h + 'p').join(', ') : 'no extra qualities'}{ex.preview ? ' and a hover preview' : ''}
+                </p>
+              )
+            })()}
+            <input
+              ref={extraInputRef}
+              type="file"
+              multiple
+              accept="video/mp4,video/webm"
+              style={{ display: 'none' }}
+              onChange={e => setExtraFiles(Array.from(e.target.files || []))}
             />
           </div>
 
