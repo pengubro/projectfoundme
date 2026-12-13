@@ -8,9 +8,10 @@ import { Eye, Clock, Flame, Crown, TrendingUp, Sparkles, Star, ChevronRight, Zap
 
 // ── Typewriter hook ────────────────────────────────────────────────────────────
 function useTypewriter(phrases, { speed = 60, deleteSpeed = 35, pause = 1800 } = {}) {
-  const [displayed, setDisplayed] = useState('')
+  // Start with the first phrase already written so the page has a real headline on first paint
+  const [displayed, setDisplayed] = useState(phrases[0])
   const [phraseIdx, setPhraseIdx] = useState(0)
-  const [charIdx, setCharIdx] = useState(0)
+  const [charIdx, setCharIdx] = useState(phrases[0].length)
   const [deleting, setDeleting] = useState(false)
   const [waiting, setWaiting] = useState(false)
 
@@ -125,6 +126,94 @@ const FILTERS = [
 ]
 
 // ── Homepage ───────────────────────────────────────────────────────────────────
+// ── Personal rows: continue watching + because you watched ─────────────────────
+const ROW_SELECT = `
+  id, title, thumbnail_url, duration_seconds, view_count, like_count,
+  is_premium_only, is_admin_curated, created_at, category_id,
+  categories ( name )
+`
+
+function PersonalRows({ supabase }) {
+  const [cont, setCont] = useState([])
+  const [recs, setRecs] = useState([])
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user || cancelled) return
+
+        const { data: rows, error } = await supabase
+          .from('watch_progress')
+          .select('video_id, seconds, duration, completed, updated_at')
+          .eq('user_id', user.id)
+          .order('updated_at', { ascending: false })
+          .limit(24)
+        if (error || !rows || rows.length === 0 || cancelled) return
+
+        const ids = rows.map(r => r.video_id)
+        const { data: vids } = await supabase
+          .from('videos').select(ROW_SELECT).in('id', ids).eq('status', 'approved')
+        if (!vids || cancelled) return
+
+        const byId = new Map(vids.map(v => [String(v.id), v]))
+        setCont(
+          rows
+            .filter(r => !r.completed && r.seconds > 5 && byId.has(String(r.video_id)))
+            .slice(0, 8)
+            .map(r => ({
+              video: byId.get(String(r.video_id)),
+              progress: r.duration ? Math.min(1, r.seconds / r.duration) : 0.05,
+            }))
+        )
+
+        // Taste: the two categories this person watches most
+        const counts = {}
+        vids.forEach(v => { if (v.category_id) counts[v.category_id] = (counts[v.category_id] || 0) + 1 })
+        const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 2)
+        if (top.length === 0) return
+
+        const { data: more } = await supabase
+          .from('videos').select(ROW_SELECT)
+          .eq('status', 'approved').in('category_id', top)
+          .order('view_count', { ascending: false }).limit(20)
+        if (!more || cancelled) return
+        const seen = new Set(ids.map(String))
+        setRecs(more.filter(v => !seen.has(String(v.id))).slice(0, 8))
+      } catch (e) {}
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  const row = (icon, title, items) => (
+    <section style={{ marginBottom: '28px' }}>
+      <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 800, color: 'var(--text)', marginBottom: '12px' }}>
+        {icon}{title}
+      </h2>
+      <div style={{
+        display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'min(260px, 72vw)',
+        gap: '14px', overflowX: 'auto', paddingBottom: '6px', scrollbarWidth: 'none',
+      }}>
+        {items.map((it, i) => (
+          <div key={it.video.id}>
+            <VideoCard video={it.video} index={i} progress={it.progress || 0} />
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+
+  if (cont.length === 0 && recs.length === 0) return null
+  return (
+    <div>
+      {cont.length > 0 && row(<Clock size={16} color="#ff3d3d" />, 'Continue watching', cont)}
+      {recs.length > 0 && row(<Sparkles size={16} color="#f5c518" />, 'Because you watched', recs.map(v => ({ video: v })))}
+    </div>
+  )
+}
+
 export default function Home() {
   const supabase = createClient()
   const [active, setActive] = useState('All')
@@ -291,7 +380,7 @@ export default function Home() {
                 background: 'linear-gradient(90deg,#ff3d3d 0%,#ff9500 40%,#ff3d3d 100%)',
                 backgroundSize: '200% auto',
                 WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                animation: 'riseIn 0.6s ease 0.2s both, gradShift 4s ease infinite',
+                animation: 'riseIn 0.6s ease 0.2s both',
                 display: 'grid',
               }}>
                 <span aria-hidden="true" style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{longestPhrase}</span>
@@ -374,6 +463,8 @@ export default function Home() {
 
       {/* ── FILTERS + GRID ───────────────────────────────────────────────────── */}
       <div className="max-w-7xl mx-auto px-4 py-7">
+
+        <PersonalRows supabase={supabase} />
 
         {/* Sort filters */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
