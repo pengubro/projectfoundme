@@ -39,6 +39,7 @@ export default function VideoPageClient() {
 
   const [video, setVideo] = useState(null)
   const [theater, setTheater] = useState(false)
+  const [startAt, setStartAt] = useState(0)
   const [related, setRelated] = useState([])
   const [currentUser, setCurrentUser] = useState(null)
   const [userProfile, setUserProfile] = useState(null)
@@ -66,6 +67,34 @@ export default function VideoPageClient() {
     }
     getUser()
   }, [])
+
+  // Where did this viewer stop last time? (signed-in only)
+  useEffect(() => {
+    if (!currentUser || !video) return
+    supabase
+      .from('watch_progress')
+      .select('seconds, completed')
+      .eq('user_id', currentUser.id)
+      .eq('video_id', String(video.id))
+      .maybeSingle()
+      .then(({ data }) => { if (data && !data.completed && data.seconds > 5) setStartAt(data.seconds) })
+      .catch(() => {})
+  }, [currentUser, video?.id])
+
+  const saveProgress = useCallback(async ({ seconds, duration, ended }) => {
+    if (!currentUser || !video) return
+    const done = ended || (duration > 0 && seconds >= duration - 15)
+    try {
+      await supabase.from('watch_progress').upsert({
+        user_id: currentUser.id,
+        video_id: String(video.id),
+        seconds: done ? 0 : Math.floor(seconds),
+        duration: Math.floor(duration || 0),
+        completed: !!done,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id,video_id' })
+    } catch (e) {}
+  }, [currentUser, video?.id])
 
   // Load video
   useEffect(() => {
@@ -298,6 +327,8 @@ export default function VideoPageClient() {
               poster={video.thumbnail_url}
               title={video.title}
               onPlay={handlePlay}
+              onProgress={saveProgress}
+              startAt={startAt}
               theater={theater}
               onToggleTheater={() => setTheater(t => !t)}
             />
