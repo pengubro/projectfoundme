@@ -284,6 +284,8 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
                   style={{
                     position: 'absolute', right: '0.75rem', top: '50%',
                     transform: 'translateY(-50%)',
