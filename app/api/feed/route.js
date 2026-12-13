@@ -5,11 +5,13 @@ import { NextResponse } from 'next/server'
 // Visitors get a copy cached at Cloudflare's edge, so thousands of people
 // cost about one database query per minute instead of one each.
 
-const SELECT = `
+const BASE = `
   id, title, thumbnail_url, duration_seconds, view_count,
   like_count, is_premium_only, is_admin_curated, created_at,
   categories ( name )
 `
+// renditions and preview_url exist once view-quality.sql has been run
+const SELECT_NEW = BASE.replace('created_at,', 'created_at, renditions, preview_url,')
 
 export async function GET(request) {
   const url = new URL(request.url)
@@ -42,18 +44,23 @@ export async function GET(request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     payload = { categories: data || [] }
   } else {
-    let query = supabase.from('videos').select(SELECT, { count: 'exact' }).eq('status', 'approved')
-    if (category) query = query.eq('category_id', category)
-
-    if (tab === 'Trending' || tab === 'Most Viewed') {
-      query = query.order('view_count', { ascending: false })
-    } else if (tab === 'Premium') {
-      query = query.eq('is_premium_only', true).order('created_at', { ascending: false })
-    } else {
-      query = query.order('created_at', { ascending: false })
+    const run = async (select) => {
+      let query = supabase.from('videos').select(select, { count: 'exact' }).eq('status', 'approved')
+      if (category) query = query.eq('category_id', category)
+      if (tab === 'Trending' || tab === 'Most Viewed') {
+        query = query.order('view_count', { ascending: false })
+      } else if (tab === 'Premium') {
+        query = query.eq('is_premium_only', true).order('created_at', { ascending: false })
+      } else {
+        query = query.order('created_at', { ascending: false })
+      }
+      return query.limit(30)
     }
 
-    const { data, count, error } = await query.limit(30)
+    let { data, count, error } = await run(SELECT_NEW)
+    if (error && /renditions|preview_url/.test(error.message)) {
+      ;({ data, count, error } = await run(BASE))
+    }
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     payload = { videos: data || [], count: count || 0 }
   }
