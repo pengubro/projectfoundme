@@ -190,6 +190,9 @@ export default function Navbar() {
             <div id="avatar-menu" style={{ position: 'relative' }}>
               <button
                 onClick={() => setAvatarOpen(!avatarOpen)}
+                aria-label="Account menu"
+                aria-haspopup="menu"
+                aria-expanded={avatarOpen}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '8px', padding: '4px',
@@ -263,6 +266,8 @@ export default function Navbar() {
           {/* Mobile menu toggle */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
             className="md:hidden"
             style={{
               padding: '6px', borderRadius: '8px', border: 'none', cursor: 'pointer',
