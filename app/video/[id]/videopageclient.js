@@ -38,6 +38,7 @@ export default function VideoPageClient() {
   const supabase = createClient()
 
   const [video, setVideo] = useState(null)
+  const [theater, setTheater] = useState(false)
   const [related, setRelated] = useState([])
   const [currentUser, setCurrentUser] = useState(null)
   const [userProfile, setUserProfile] = useState(null)
@@ -146,13 +147,21 @@ export default function VideoPageClient() {
   // Log view
   const handlePlay = useCallback(async () => {
     if (viewLogged || !video) return
+
+    // One view per video per browser session, so refreshing doesn't pump the count
+    const key = `viewed:${video.id}`
+    try {
+      if (sessionStorage.getItem(key)) { setViewLogged(true); return }
+      sessionStorage.setItem(key, '1')
+    } catch (e) {}
+
     setViewLogged(true)
+    // Only add a row. The database adds up the counts in batches every minute,
+    // so thousands of viewers never fight over one counter.
     await supabase.from('video_views').insert({
       video_id: video.id,
       user_id: currentUser?.id || null,
     })
-    // Increment view count
-    await supabase.rpc('increment_view_count', { video_id: video.id })
   }, [viewLogged, video, currentUser])
 
   // Handle reaction
@@ -256,10 +265,10 @@ export default function VideoPageClient() {
       paddingTop: '1.5rem',
       paddingBottom: '4rem',
     }}>
-      <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 1.25rem' }}>
-        <div style={{
+      <div style={{ maxWidth: theater ? '1800px' : '1400px', margin: '0 auto', padding: '0 1.25rem', transition: 'max-width 0.3s ease' }}>
+        <div className="vp-grid" style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) 340px',
+          gridTemplateColumns: theater ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 340px',
           gap: '1.75rem',
           alignItems: 'start',
         }}>
@@ -271,6 +280,8 @@ export default function VideoPageClient() {
               poster={video.thumbnail_url}
               title={video.title}
               onPlay={handlePlay}
+              theater={theater}
+              onToggleTheater={() => setTheater(t => !t)}
             />
 
             <div style={{ marginTop: '1.25rem' }}>
@@ -529,9 +540,9 @@ export default function VideoPageClient() {
       </div>
 
       <style>{`
-        @media (max-width: 768px) {
-          div[style*="gridTemplateColumns"] {
-            grid-template-columns: 1fr !important;
+        @media (max-width: 900px) {
+          .vp-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
           }
         }
       `}</style>
