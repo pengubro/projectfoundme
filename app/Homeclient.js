@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import VideoCard from '@/components/Videocard'
+import SilkBackground from '@/components/SilkBackground'
 import { Eye, Clock, Flame, Crown, TrendingUp, Sparkles, Star, ChevronRight, Zap, Lock } from 'lucide-react'
 
 // ── Typewriter hook ────────────────────────────────────────────────────────────
@@ -47,69 +48,6 @@ function useTypewriter(phrases, { speed = 60, deleteSpeed = 35, pause = 1800 } =
 }
 
 // ── Particle network ───────────────────────────────────────────────────────────
-function ParticleNet() {
-  const canvasRef = useRef(null)
-  const mouse = useRef({ x: -999, y: -999 })
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    let animId, w, h
-    const resize = () => { w = canvas.width = canvas.offsetWidth; h = canvas.height = canvas.offsetHeight }
-    resize()
-    window.addEventListener('resize', resize)
-    const pts = Array.from({ length: 75 }, () => ({
-      x: Math.random() * 800, y: Math.random() * 300,
-      vx: (Math.random() - 0.5) * 0.28, vy: (Math.random() - 0.5) * 0.28,
-      r: Math.random() * 1.6 + 0.3, baseOpacity: Math.random() * 0.45 + 0.1,
-      color: ['255,61,61', '245,197,24', '255,110,70'][Math.floor(Math.random() * 3)],
-    }))
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h)
-      const mx = mouse.current.x, my = mouse.current.y
-      pts.forEach(p => {
-        const dx = p.x - mx, dy = p.y - my
-        const dist = Math.sqrt(dx * dx + dy * dy)
-        if (dist < 110) { p.x += (dx / dist) * 1.4; p.y += (dy / dist) * 1.4 }
-        p.x += p.vx; p.y += p.vy
-        if (p.x < 0 || p.x > w) p.vx *= -1
-        if (p.y < 0 || p.y > h) p.vy *= -1
-        const glow = dist < 120 ? (120 - dist) / 120 : 0
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r + glow * 2, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(${p.color},${p.baseOpacity + glow * 0.5})`
-        ctx.fill()
-      })
-      for (let i = 0; i < pts.length; i++) {
-        for (let j = i + 1; j < pts.length; j++) {
-          const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y
-          const d = Math.sqrt(dx * dx + dy * dy)
-          if (d < 85) {
-            ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y)
-            ctx.strokeStyle = `rgba(255,61,61,${0.07 * (1 - d / 85)})`; ctx.lineWidth = 0.5; ctx.stroke()
-          }
-        }
-        const mdx = pts[i].x - mx, mdy = pts[i].y - my
-        const md = Math.sqrt(mdx * mdx + mdy * mdy)
-        if (md < 140) {
-          ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(mx, my)
-          ctx.strokeStyle = `rgba(255,80,80,${0.18 * (1 - md / 140)})`; ctx.lineWidth = 0.7; ctx.stroke()
-        }
-      }
-      animId = requestAnimationFrame(draw)
-    }
-    draw()
-    const onMove = (e) => {
-      const rect = canvas.getBoundingClientRect()
-      mouse.current = { x: e.clientX - rect.left, y: e.clientY - rect.top }
-    }
-    const parent = canvas.parentElement
-    parent.addEventListener('mousemove', onMove)
-    return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', resize); parent.removeEventListener('mousemove', onMove) }
-  }, [])
-  return <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', opacity: 0.9 }} />
-}
-
 // ── Scroll reveal ──────────────────────────────────────────────────────────────
 function useScrollReveal(ref) {
   const [visible, setVisible] = useState(false)
@@ -308,7 +246,12 @@ export default function Home() {
         borderBottom: '1px solid rgba(255,61,61,0.1)',
         padding: '52px 24px 48px',
       }}>
-        <ParticleNet />
+        <SilkBackground opacity={0.6} />
+        {/* keeps the headline readable on the left, lets the silk glow on the right */}
+        <div aria-hidden="true" style={{
+          position: 'absolute', inset: 0, pointerEvents: 'none',
+          background: 'linear-gradient(90deg, rgba(9,0,0,0.94) 0%, rgba(9,0,0,0.62) 42%, rgba(9,0,0,0.12) 100%), linear-gradient(180deg, transparent 62%, #0d0d0d 100%)',
+        }} />
 
         <div style={{ position: 'absolute', top: '-100px', right: '15%', width: '600px', height: '400px', pointerEvents: 'none', background: 'radial-gradient(ellipse,rgba(255,61,61,0.07) 0%,transparent 70%)', animation: 'glowBreath 4s ease-in-out infinite' }} />
         <div style={{ position: 'absolute', bottom: '-80px', left: '5%', width: '400px', height: '300px', pointerEvents: 'none', background: 'radial-gradient(ellipse,rgba(245,197,24,0.04) 0%,transparent 70%)', animation: 'glowBreath 6s ease-in-out infinite 2s' }} />
