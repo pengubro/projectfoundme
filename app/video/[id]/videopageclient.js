@@ -378,7 +378,7 @@ export default function VideoPageClient() {
                 flexWrap: 'wrap', paddingBottom: '1.25rem',
                 borderBottom: '1px solid rgba(255,255,255,0.06)',
               }}>
-                <button onClick={() => handleReaction('like')} style={{
+                <button aria-label="Like" aria-pressed={isLiked} onClick={() => handleReaction('like')} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
                   padding: '0.55rem 1.1rem', borderRadius: '99px',
                   background: isLiked ? 'rgba(255,61,61,0.15)' : 'var(--surface)',
@@ -390,7 +390,7 @@ export default function VideoPageClient() {
                   {formatCount(likeCount)}
                 </button>
 
-                <button onClick={() => handleReaction('dislike')} style={{
+                <button aria-label="Dislike" aria-pressed={isDisliked} onClick={() => handleReaction('dislike')} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
                   padding: '0.55rem 1.1rem', borderRadius: '99px',
                   background: isDisliked ? 'rgba(255,255,255,0.08)' : 'var(--surface)',
