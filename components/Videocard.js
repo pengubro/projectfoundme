@@ -87,6 +87,7 @@ export default function VideoCard({ video, index }) {
     router.push(`/video/${video.id}`)
   }
 
+  const topHeight = Array.isArray(video.renditions) ? Math.max(0, ...video.renditions.map(r => (r && r.h) || 0)) : 0
   const thumbnail = video.thumbnail_url || `https://picsum.photos/seed/${video.id}/400/225`
   const score = video.curation_score
   const note = video.curation_note
@@ -138,6 +139,14 @@ export default function VideoCard({ video, index }) {
               filter: hovered ? 'brightness(0.75)' : 'brightness(1)',
             }}
           />
+          {/* Short silent preview that plays while hovering, like the big players */}
+          {hovered && video.preview_url && (
+            <video
+              src={video.preview_url}
+              muted loop playsInline autoPlay preload="none" aria-hidden="true"
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          )}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top,rgba(0,0,0,0.88) 0%,rgba(0,0,0,0.15) 50%,transparent 100%)' }} />
 
           {/* Curation note on hover: the golden differentiator */}
@@ -211,6 +220,11 @@ export default function VideoCard({ video, index }) {
           {video.is_admin_curated && !isNew(video.created_at) && (
             <span style={{ position: 'absolute', top: '7px', left: '7px', background: 'linear-gradient(135deg,#ff3d3d,#ff6000)', color: 'white', fontSize: '9px', fontWeight: 800, padding: '2px 8px', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '3px', textTransform: 'uppercase', letterSpacing: '0.05em', zIndex: 16 }}>
               <Flame size={8} />Staff Pick
+            </span>
+          )}
+          {topHeight >= 720 && (
+            <span style={{ position: 'absolute', top: video.is_premium_only ? '27px' : '7px', right: '7px', background: 'rgba(0,0,0,0.78)', color: '#fff', fontSize: '9px', fontWeight: 800, padding: '2px 5px', borderRadius: '4px', letterSpacing: '0.04em', border: '1px solid rgba(255,255,255,0.25)' }}>
+              {topHeight >= 2160 ? '4K' : topHeight >= 1080 ? 'FHD' : 'HD'}
             </span>
           )}
           {video.is_premium_only && (
