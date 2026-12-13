@@ -54,7 +54,7 @@ function useScrollReveal(ref) {
   return visible
 }
 
-export default function VideoCard({ video, index }) {
+export default function VideoCard({ video, index, progress = 0 }) {
   const router = useRouter()
   const cardRef = useRef(null)
   const wrapRef = useRef(null)
@@ -62,7 +62,6 @@ export default function VideoCard({ video, index }) {
   const [hovered, setHovered] = useState(false)
   const [glow, setGlow] = useState({ x: 50, y: 50 })
   const [pulse, setPulse] = useState(false)
-  const [liveViewers] = useState(() => Math.floor(Math.random() * 80) + 12)
   const visible = useScrollReveal(wrapRef)
 
   const onMove = useCallback((e) => {
@@ -203,14 +202,6 @@ export default function VideoCard({ video, index }) {
             </span>
           )}
 
-          {/* Live viewers */}
-          {hovered && !video.is_premium_only && (
-            <span style={{ position: 'absolute', bottom: '7px', left: '7px', background: 'rgba(0,0,0,0.85)', color: '#1baf7a', fontSize: '9px', fontWeight: 700, padding: '2px 7px', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '3px', zIndex: 16 }}>
-              <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#1baf7a', display: 'inline-block', animation: 'livePulse 1.2s ease-in-out infinite' }} />
-              {liveViewers} watching
-            </span>
-          )}
-
           {/* Top badges */}
           {isNew(video.created_at) && (
             <span style={{ position: 'absolute', top: '7px', left: '7px', background: 'linear-gradient(135deg,#1baf7a,#0d7a55)', color: 'white', fontSize: '9px', fontWeight: 800, padding: '2px 8px', borderRadius: '20px', textTransform: 'uppercase', letterSpacing: '0.05em', zIndex: 16 }}>
@@ -231,6 +222,11 @@ export default function VideoCard({ video, index }) {
             <span style={{ position: 'absolute', top: '7px', right: '7px', background: 'linear-gradient(135deg,#f5c518,#b8860b)', color: '#000', fontSize: '9px', fontWeight: 800, padding: '2px 8px', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '3px', textTransform: 'uppercase', letterSpacing: '0.05em', zIndex: 16 }}>
               <Crown size={8} />VIP
             </span>
+          )}
+          {progress > 0 && (
+            <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '3px', background: 'rgba(255,255,255,0.2)', zIndex: 5 }}>
+              <div style={{ width: `${Math.min(100, Math.round(progress * 100))}%`, height: '100%', background: '#ff3d3d' }} />
+            </div>
           )}
         </div>
 
