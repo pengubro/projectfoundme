@@ -304,7 +304,7 @@ export default function SubmitPage() {
             <div style={{ flex: 1 }}>
               <p style={{ color: '#ff6b6b', fontSize: '0.875rem', fontWeight: 600 }}>{error}</p>
             </div>
-            <button onClick={() => { setError(''); setStep('form') }}
+            <button aria-label="Dismiss error" onClick={() => { setError(''); setStep('form') }}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ff6b6b' }}>
               <X size={16} />
             </button>
@@ -369,7 +369,7 @@ export default function SubmitPage() {
                     {duration > 0 && ` • ${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}`}
                   </p>
                 </div>
-                <button type="button" onClick={() => { setVideoFile(null); setVideoPreview(null) }}
+                <button type="button" aria-label="Remove selected video" onClick={() => { setVideoFile(null); setVideoPreview(null) }}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)' }}>
                   <X size={16} />
                 </button>
