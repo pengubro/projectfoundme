@@ -2,7 +2,14 @@
 import { useEffect, useRef, useState } from 'react'
 import 'plyr/dist/plyr.css'
 
-export default function VideoPlayer({ src, sources, title, poster, onPlay, theater: theaterProp, onToggleTheater }) {
+export default function VideoPlayer({ src, sources, title, poster, onPlay, onProgress, startAt, theater: theaterProp, onToggleTheater }) {
+  // Latest values for callbacks that live inside the player
+  const onProgressRef = useRef(onProgress)
+  const startAtRef = useRef(startAt)
+  const resumedRef = useRef(false)
+  const applyResumeRef = useRef(null)
+  onProgressRef.current = onProgress
+  startAtRef.current = startAt
   // sources = [{ h: 1080, url }, { h: 720, url }, ...]. With two or more, the player shows a quality menu.
   const sizes = (sources || []).map(s => s.h)
   const hasQuality = sizes.length > 1
@@ -15,6 +22,7 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, theat
 
   useEffect(() => {
     let player = null
+    let onHide = null
 
     const initPlyr = async () => {
       const Plyr = (await import('plyr')).default
@@ -55,6 +63,36 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, theat
 
       playerRef.current = player
 
+      // Resume where the viewer stopped (signed-in viewers only), unless the link has its own timestamp
+      applyResumeRef.current = () => {
+        const p = playerRef.current
+        const s = startAtRef.current
+        if (!p || resumedRef.current || !s) return
+        if (!p.duration) return
+        resumedRef.current = true
+        if (new URLSearchParams(window.location.search).get('t')) return
+        if (s > 5 && s < p.duration - 15) p.currentTime = s
+      }
+      player.on('loadedmetadata', () => applyResumeRef.current && applyResumeRef.current())
+
+      // Tell the page how far along the viewer is: every 30 seconds, on pause, on end, and when leaving
+      let lastSent = 0
+      const sendProgress = (ended = false) => {
+        const p = playerRef.current
+        if (!p || !onProgressRef.current) return
+        const seconds = p.currentTime || 0
+        if (seconds < 3 && !ended) return
+        onProgressRef.current({ seconds, duration: p.duration || 0, ended })
+      }
+      player.on('timeupdate', () => {
+        const now = Date.now()
+        if (now - lastSent > 30000) { lastSent = now; sendProgress() }
+      })
+      player.on('pause', () => sendProgress())
+      player.on('ended', () => sendProgress(true))
+      onHide = () => { if (document.visibilityState === 'hidden') sendProgress() }
+      document.addEventListener('visibilitychange', onHide)
+
       // Fire view count increment on actual play
       player.on('play', () => {
         if (onPlay) onPlay()
@@ -84,12 +122,16 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, theat
     initPlyr()
 
     return () => {
+      if (onHide) document.removeEventListener('visibilitychange', onHide)
       if (playerRef.current) {
+        try { if (onProgressRef.current && playerRef.current.currentTime > 3) onProgressRef.current({ seconds: playerRef.current.currentTime, duration: playerRef.current.duration || 0, ended: false }) } catch (e) {}
         playerRef.current.destroy()
         playerRef.current = null
       }
     }
   }, [src, hasQuality])
+
+  useEffect(() => { if (applyResumeRef.current) applyResumeRef.current() }, [startAt])
 
   return (
     <div style={{ position: 'relative' }}>
