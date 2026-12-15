@@ -71,9 +71,15 @@ export async function POST(request) {
     }
 
     const { data: profile } = await supabase
-      .from('profiles').select('is_banned').eq('id', user.id).single()
+      .from('profiles').select('is_banned, is_admin').eq('id', user.id).single()
     if (profile?.is_banned) {
       return NextResponse.json({ error: 'Your account cannot upload.' }, { status: 403 })
+    }
+
+    // Uploads are admin-only for now. User uploads of adult content need age and consent checks first.
+    // To open them later, add ALLOW_USER_UPLOADS=true as a variable in Cloudflare.
+    if (!profile?.is_admin && process.env.ALLOW_USER_UPLOADS !== 'true') {
+      return NextResponse.json({ error: 'Uploads are invite-only for now.' }, { status: 403 })
     }
 
     // 2. Validate what they want to upload
