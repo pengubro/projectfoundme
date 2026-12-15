@@ -11,11 +11,13 @@ const BASE = `
   categories ( name )
 `
 // renditions and preview_url exist once view-quality.sql has been run
-const SELECT_NEW = BASE.replace('created_at,', 'created_at, renditions, preview_url,')
+const SELECT_CURATED = BASE.replace('created_at,', 'created_at, curation_score, curation_note,')
+const SELECT_NEW = BASE.replace('created_at,', 'created_at, curation_score, curation_note, renditions, preview_url,')
 
 export async function GET(request) {
   const url = new URL(request.url)
-  const kind = url.searchParams.get('kind') === 'categories' ? 'categories' : 'videos'
+  const kindRaw = url.searchParams.get('kind')
+  const kind = ['categories', 'pick'].includes(kindRaw) ? kindRaw : 'videos'
   const tabRaw = url.searchParams.get('tab') || 'New'
   const tab = ['Trending', 'Most Viewed', 'New', 'Premium'].includes(tabRaw) ? tabRaw : 'New'
   const catRaw = url.searchParams.get('category') || ''
@@ -38,11 +40,30 @@ export async function GET(request) {
   )
 
   let payload
-  if (kind === 'categories') {
-    const { data, error } = await supabase
-      .from('categories').select('id, name, slug').order('display_order', { ascending: true })
+  let maxAge = '30'
+  let sMaxAge = '60'
+  if (kind === 'pick') {
+    // Tonight's Pick: the highest-scored videos rotate by day, so it changes every night
+    const PICK_FULL = 'id, title, thumbnail_url, duration_seconds, view_count, curation_score, curation_note, is_premium_only, categories ( name )'
+    const PICK_BASE = 'id, title, thumbnail_url, duration_seconds, view_count, is_premium_only, categories ( name )'
+    let rows = null
+    for (const [select, byScore] of [[PICK_FULL, true], [PICK_BASE, false]]) {
+      let q = supabase.from('videos').select(select).eq('status', 'approved')
+      q = byScore ? q.order('curation_score', { ascending: false, nullsFirst: false }) : q.order('view_count', { ascending: false })
+      const r = await q.limit(7)
+      if (!r.error) { rows = r.data; break }
+    }
+    const list = rows || []
+    const day = Math.floor(Date.now() / 86400000)
+    payload = { pick: list.length ? list[day % list.length] : null }
+    maxAge = '300'
+    sMaxAge = '600'
+  } else if (kind === 'categories') {
+    const { data, error } = await supabase.from('categories').select('*')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    payload = { categories: data || [] }
+    const list = (data || []).slice().sort((a, b) =>
+      ((a.display_order ?? 9999) - (b.display_order ?? 9999)) || String(a.name).localeCompare(String(b.name)))
+    payload = { categories: list.map(c => ({ id: c.id, name: c.name, slug: c.slug })) }
   } else {
     const run = async (select) => {
       let query = supabase.from('videos').select(select, { count: 'exact' }).eq('status', 'approved')
@@ -57,9 +78,11 @@ export async function GET(request) {
       return query.limit(30)
     }
 
-    let { data, count, error } = await run(SELECT_NEW)
-    if (error && /renditions|preview_url/.test(error.message)) {
-      ;({ data, count, error } = await run(BASE))
+    // Try the richest set of columns first and fall back if a column doesn't exist yet
+    let data, count, error
+    for (const select of [SELECT_NEW, SELECT_CURATED, BASE]) {
+      ;({ data, count, error } = await run(select))
+      if (!error) break
     }
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     payload = { videos: data || [], count: count || 0 }
@@ -68,7 +91,7 @@ export async function GET(request) {
   const res = new NextResponse(JSON.stringify(payload), {
     headers: {
       'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
+      'Cache-Control': `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=300`,
     },
   })
   if (cache) await cache.put(cacheKey, res.clone())
