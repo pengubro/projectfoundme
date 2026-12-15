@@ -32,6 +32,7 @@ export default function SubmitPage() {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [categories, setCategories] = useState([])
+  const [catError, setCatError] = useState('')
   const [loading, setLoading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadStage, setUploadStage] = useState('video')
@@ -65,11 +66,23 @@ export default function SubmitPage() {
         .eq('id', user.id)
         .single()
       if (profile) setProfile(profile)
-      const { data: cats } = await supabase
-        .from('categories')
-        .select('id, name')
-        .order('name')
-      if (cats) setCategories(cats)
+      // Categories: try the cached public list first, then ask the database directly
+      let cats = null
+      let catErr = ''
+      try {
+        const r = await fetch('/api/feed?kind=categories')
+        if (r.ok) { const j = await r.json(); cats = j.categories }
+      } catch (e) {}
+      if (!cats || cats.length === 0) {
+        const { data, error } = await supabase.from('categories').select('id, name').order('name')
+        if (error) catErr = error.message
+        cats = data
+      }
+      if (cats && cats.length) {
+        setCategories(cats.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))))
+      } else {
+        setCatError(catErr || 'No categories came back from the database.')
+      }
     }
     init()
   }, [])
@@ -605,6 +618,11 @@ export default function SubmitPage() {
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
             </select>
+              {catError && (
+                <p style={{ color: '#ff6b6b', fontSize: '0.8rem', marginTop: '0.5rem' }}>
+                  Could not load categories: {catError}
+                </p>
+              )}
           </div>
 
           {/* Rules reminder */}
