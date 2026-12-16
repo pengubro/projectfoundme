@@ -184,7 +184,8 @@ export default function SubmitPage() {
       }
 
       // Save as pending first (this always works), then promote to live if you're admin
-      const row = { ...baseRow, status: 'pending', is_admin_curated: isAdmin }
+      // Always insert as a plain pending row (the shape the database rules expect). Admin promotion happens right after.
+      const row = { ...baseRow, status: 'pending', is_admin_curated: false }
       let ins
       for (let i = 0; i < 3; i++) {
         ins = await supabase.from('videos').insert(row)
@@ -194,10 +195,13 @@ export default function SubmitPage() {
         break
       }
       const dbError = ins.error
+      if (dbError && /row-level security/i.test(dbError.message)) {
+        throw new Error('The database refused this upload (access rule on the videos table). Run check-2-policies.sql in Supabase and send the result to Claude.')
+      }
       let approved = false
 
       if (!dbError && isAdmin) {
-        const f = { status: 'approved', reviewed_at: new Date().toISOString() }
+        const f = { status: 'approved', is_admin_curated: true, reviewed_at: new Date().toISOString() }
         for (let i = 0; i < 4; i++) {
           const { data: upd, error: upErr } = await supabase.from('videos').update(f)
             .eq('file_url', fileUrl).eq('submitted_by', user.id).select('id')
