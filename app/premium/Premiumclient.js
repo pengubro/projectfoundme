@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase'
+import Turnstile from '@/components/Turnstile'
 import Link from 'next/link'
 
 // ── Feature list ───────────────────────────────────────────────────────────────
@@ -203,6 +204,10 @@ function WaitlistForm({ supabase }) {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState(null) // null | loading | success | duplicate | error
   const [mounted, setMounted] = useState(false)
+  const [token, setToken] = useState('')
+  const [resetKey, setResetKey] = useState(0)
+  const [armed, setArmed] = useState(false)
+  const [errMsg, setErrMsg] = useState('')
 
   useEffect(() => {
     setMounted(true)
@@ -215,18 +220,25 @@ function WaitlistForm({ supabase }) {
   }, [])
 
   const handleSubmit = async () => {
-    if (!email.trim() || !email.includes('@')) return
+    if (!email.trim() || !email.includes('@') || !token) return
     setStatus('loading')
-    const { error } = await supabase
-      .from('premium_waitlist')
-      .insert({ email: email.trim().toLowerCase() })
-    if (!error) {
-      setStatus('success')
-    } else if (error.code === '23505') {
-      setStatus('duplicate')
-    } else {
-      setStatus('error')
+    setErrMsg('')
+    let result = 'error'
+    try {
+      const res = await fetch('/api/forms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'waitlist', email: email.trim().toLowerCase(), token }),
+      })
+      const j = await res.json().catch(() => ({}))
+      if (res.ok && j.ok) result = j.duplicate ? 'duplicate' : 'success'
+      else setErrMsg(j.error || '')
+    } catch (err) {
+      result = 'error'
     }
+    setToken('')
+    setResetKey((k) => k + 1)
+    setStatus(result)
   }
 
   if (!mounted) return null
@@ -282,6 +294,8 @@ function WaitlistForm({ supabase }) {
           type="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
+          onFocus={() => setArmed(true)}
+          maxLength={254}
           onKeyDown={e => e.key === 'Enter' && handleSubmit()}
           placeholder="your@email.com"
           style={{
@@ -298,7 +312,7 @@ function WaitlistForm({ supabase }) {
         />
         <button
           onClick={handleSubmit}
-          disabled={status === 'loading' || !email.trim()}
+          disabled={status === 'loading' || !email.trim() || !token}
           style={{
             padding: '13px 24px',
             background: 'linear-gradient(135deg, #f5c518, #ff9500)',
@@ -314,9 +328,10 @@ function WaitlistForm({ supabase }) {
           {status === 'loading' ? 'Joining...' : 'Join Waitlist'}
         </button>
       </div>
+      {armed && <Turnstile onToken={setToken} resetKey={resetKey} />}
       {status === 'error' && (
         <p style={{ fontSize: '0.78rem', color: '#ff6b6b', marginTop: '8px' }}>
-          Something went wrong. Try again or email us directly.
+          {errMsg || 'Something went wrong. Try again or email us directly.'}
         </p>
       )}
       <p style={{ fontSize: '0.72rem', color: 'var(--text2)', marginTop: '10px', textAlign: 'center', opacity: 0.7 }}>
