@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase'
+import Turnstile from '@/components/Turnstile'
 import Link from 'next/link'
 
 const STEPS = ['Your Info', 'Content Details', 'Declaration', 'Submit']
@@ -322,7 +322,7 @@ function Step3({ data, setData }) {
 }
 
 // ── Step 4: Review & Submit ────────────────────────────────────────────────────
-function Step4({ data, onSubmit, submitting }) {
+function Step4({ data, onSubmit, submitting, token, setToken, resetKey }) {
   const rows = [
     { label: 'Name', value: data.name },
     { label: 'Email', value: data.email },
@@ -387,17 +387,19 @@ function Step4({ data, onSubmit, submitting }) {
         Misuse of this process may result in legal liability on your part.
       </div>
 
+      <Turnstile onToken={setToken} resetKey={resetKey} />
+
       <button
         onClick={onSubmit}
-        disabled={submitting}
+        disabled={submitting || !token}
         style={{
           width: '100%',
           padding: '16px',
-          background: submitting ? 'var(--surface2)' : 'var(--accent)',
-          color: submitting ? 'var(--text2)' : '#fff',
+          background: (submitting || !token) ? 'var(--surface2)' : 'var(--accent)',
+          color: (submitting || !token) ? 'var(--text2)' : '#fff',
           border: 'none', borderRadius: '12px',
           fontSize: '1rem', fontWeight: 800,
-          cursor: submitting ? 'not-allowed' : 'pointer',
+          cursor: (submitting || !token) ? 'not-allowed' : 'pointer',
           transition: 'all 0.2s',
           letterSpacing: '0.02em',
         }}
@@ -454,7 +456,8 @@ function SuccessScreen() {
 
 // ── Main DMCA Page ─────────────────────────────────────────────────────────────
 export default function DMCAPage() {
-  const supabase = createClient()
+  const [token, setToken] = useState('')
+  const [resetKey, setResetKey] = useState(0)
   const [step, setStep] = useState(0)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -481,22 +484,27 @@ export default function DMCAPage() {
   }
 
   const handleSubmit = async () => {
+    if (!token) return
     setSubmitting(true)
     setError(null)
-    const { error: err } = await supabase.from('dmca_requests').insert({
-      complainant_name: data.name.trim(),
-      complainant_email: data.email.trim(),
-      company: data.company.trim() || null,
-      country: data.country.trim(),
-      video_url: data.infringingUrl.trim(),
-      original_work_description: data.originalWork.trim(),
-      original_work_url: data.originalUrl.trim() || null,
-      description: data.details.trim() || null,
-      signature: data.signature.trim(),
-      status: 'open',
-    })
-    if (err) {
-      setError('Something went wrong. Please try again or email dmca@xpengu.com directly.')
+    let ok = false
+    let msg = ''
+    try {
+      const res = await fetch('/api/forms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'dmca', token, ...data }),
+      })
+      const j = await res.json().catch(() => ({}))
+      ok = res.ok && j.ok
+      if (!ok) msg = j.error || ''
+    } catch (err) {
+      ok = false
+    }
+    setToken('')
+    setResetKey((k) => k + 1)
+    if (!ok) {
+      setError(msg || 'Something went wrong. Please try again or email dmca@xpengu.com directly.')
       setSubmitting(false)
       return
     }
@@ -564,7 +572,7 @@ export default function DMCAPage() {
             {step === 0 && <Step1 data={data} setData={setData} />}
             {step === 1 && <Step2 data={data} setData={setData} />}
             {step === 2 && <Step3 data={data} setData={setData} />}
-            {step === 3 && <Step4 data={data} onSubmit={handleSubmit} submitting={submitting} />}
+            {step === 3 && <Step4 data={data} onSubmit={handleSubmit} submitting={submitting} token={token} setToken={setToken} resetKey={resetKey} />}
 
             {error && (
               <div style={{
