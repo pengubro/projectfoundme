@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
+import { useState, useEffect } from 'react';
+import Turnstile from '@/components/Turnstile';
 
 export default function FeedbackForm() {
   const [type, setType] = useState('general');
@@ -9,41 +9,39 @@ export default function FeedbackForm() {
   const [status, setStatus] = useState(null); // null | 'loading' | 'success' | 'error'
   const [mounted, setMounted] = useState(false);
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
+  const [token, setToken] = useState('');
+  const [resetKey, setResetKey] = useState(0);
+  const [armed, setArmed] = useState(false);
+  const [errMsg, setErrMsg] = useState('');
 
-  // mounted guard
-  useState(() => { setMounted(true); }, []);
+  useEffect(() => { setMounted(true); }, []);
   if (!mounted) return null;
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!message.trim()) return;
+    if (!message.trim() || !token) return;
 
     setStatus('loading');
+    setErrMsg('');
 
-    const { data: { user } } = await supabase.auth.getUser();
-
-    let username = null;
-    if (user) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('username')
-        .eq('id', user.id)
-        .single();
-      username = profile?.username || null;
+    let ok = false;
+    try {
+      const res = await fetch('/api/forms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'feedback', type, message: message.trim(), token }),
+      });
+      const j = await res.json().catch(() => ({}));
+      ok = res.ok && j.ok;
+      if (!ok) setErrMsg(j.error || '');
+    } catch (err) {
+      ok = false;
     }
 
-    const { error } = await supabase.from('feedback').insert({
-      user_id: user?.id || null,
-      username,
-      message: message.trim(),
-      type,
-    });
+    setToken('');
+    setResetKey((k) => k + 1);
 
-    if (error) {
+    if (!ok) {
       setStatus('error');
     } else {
       setStatus('success');
@@ -101,7 +99,7 @@ export default function FeedbackForm() {
           marginBottom: '20px',
           fontSize: '0.9rem',
         }}>
-          Something went wrong. Try again.
+          {errMsg || 'Something went wrong. Try again.'}
         </div>
       )}
 
@@ -161,6 +159,8 @@ export default function FeedbackForm() {
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            onFocus={() => setArmed(true)}
+            maxLength={2000}
             placeholder="Tell us what's on your mind..."
             rows={5}
             required
@@ -179,9 +179,11 @@ export default function FeedbackForm() {
           />
         </div>
 
+        {armed && <Turnstile onToken={setToken} resetKey={resetKey} />}
+
         <button
           type="submit"
-          disabled={status === 'loading' || !message.trim()}
+          disabled={status === 'loading' || !message.trim() || !token}
           style={{
             width: '100%',
             padding: '14px',
