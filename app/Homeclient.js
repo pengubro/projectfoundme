@@ -143,18 +143,23 @@ function TonightsPick() {
 
   if (pick === undefined) {
     // Keeps the space reserved so the page doesn't jump when the pick arrives
-    return <div aria-hidden="true" className="tp-wrap" style={{ marginBottom: '28px', minHeight: '260px', borderRadius: '18px', background: 'var(--surface)' }} />
+    return (
+      <>
+        <div aria-hidden="true" className="tp-skel" style={{ marginBottom: '24px', borderRadius: '16px', background: 'var(--surface)' }} />
+        <style>{`.tp-skel{ min-height: 190px; } @media (max-width: 760px){ .tp-skel{ min-height: 360px; } }`}</style>
+      </>
+    )
   }
 
   return (
     <a href={`/video/${pick.id}`} className="tp-wrap" style={{
-      display: 'flex', gap: '0', marginBottom: '28px', borderRadius: '18px', overflow: 'hidden',
+      display: 'flex', gap: '0', marginBottom: '24px', borderRadius: '16px', overflow: 'hidden', maxHeight: '260px',
       textDecoration: 'none', color: 'inherit',
       background: 'linear-gradient(135deg, rgba(245,197,24,0.10), rgba(255,61,61,0.08) 60%, var(--surface))',
       border: '1px solid rgba(245,197,24,0.35)',
       boxShadow: '0 12px 40px rgba(255,61,61,0.10)',
     }}>
-      <div className="tp-thumb" style={{ position: 'relative', flex: '0 0 56%', aspectRatio: '16 / 9', background: '#111' }}>
+      <div className="tp-thumb" style={{ position: 'relative', flex: '0 0 clamp(260px, 32%, 340px)', aspectRatio: '16 / 9', background: '#111' }}>
         {pick.thumbnail_url && (
           <img src={pick.thumbnail_url} alt="" loading="lazy" decoding="async"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -166,23 +171,23 @@ function TonightsPick() {
           </span>
         ) : null}
       </div>
-      <div style={{ flex: 1, padding: '26px 28px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '12px', minWidth: 0 }}>
+      <div style={{ flex: 1, padding: '18px 24px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px', minWidth: 0 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', alignSelf: 'flex-start', fontSize: '11px', fontWeight: 800, letterSpacing: '0.12em', color: '#f5c518' }}>
           <Crown size={14} /> TONIGHT&rsquo;S PICK
         </span>
-        <h2 style={{ fontSize: 'clamp(1.2rem, 2.4vw, 1.75rem)', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.02em', color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+        <h2 style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.35rem)', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.02em', color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {pick.title}
         </h2>
         {pick.curation_note && (
-          <p style={{ fontSize: '0.9rem', lineHeight: 1.6, color: '#f5c518', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          <p style={{ fontSize: '0.85rem', lineHeight: 1.5, color: '#f5c518', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             &ldquo;{pick.curation_note}&rdquo;
           </p>
         )}
-        <span style={{ alignSelf: 'flex-start', marginTop: '4px', background: 'linear-gradient(135deg, #ff3d3d, #cc2200)', color: '#fff', fontWeight: 800, fontSize: '0.85rem', padding: '10px 20px', borderRadius: '12px', boxShadow: '0 8px 24px rgba(255,61,61,0.3)' }}>
+        <span style={{ alignSelf: 'flex-start', marginTop: '2px', background: 'linear-gradient(135deg, #ff3d3d, #cc2200)', color: '#fff', fontWeight: 800, fontSize: '0.8rem', padding: '8px 18px', borderRadius: '10px', boxShadow: '0 8px 24px rgba(255,61,61,0.3)' }}>
           Watch now
         </span>
       </div>
-      <style>{`@media (max-width: 760px){ .tp-wrap{ flex-direction: column !important; } .tp-thumb{ flex: none !important; width: 100%; } }`}</style>
+      <style>{`@media (max-width: 760px){ .tp-wrap{ flex-direction: column !important; max-height: none !important; } .tp-thumb{ flex: none !important; width: 100%; } }`}</style>
     </a>
   )
 }
@@ -386,6 +391,7 @@ export default function Home() {
         @keyframes cursorBlink { 0%,100%{opacity:1} 50%{opacity:0} }
         .filter-pill { transition: all 0.22s cubic-bezier(0.34,1.56,0.64,1) !important; }
         .filter-pill:hover { transform: scale(1.07) !important; }
+        @media(min-width:1700px){.vgrid{grid-template-columns:repeat(6,1fr)!important}}
         @media(max-width:1200px){.vgrid{grid-template-columns:repeat(4,1fr)!important}}
         @media(max-width:900px){.vgrid{grid-template-columns:repeat(3,1fr)!important}}
         @media(max-width:560px){.vgrid{grid-template-columns:repeat(2,1fr)!important}}
