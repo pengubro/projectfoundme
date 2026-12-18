@@ -1,7 +1,7 @@
 'use client'
 import { useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Eye, Clock, Flame, Crown, Lock } from 'lucide-react'
+import { Eye, Clock, Crown, Lock } from 'lucide-react'
 
 const fmtViews = (n) => {
   if (!n) return '0'
@@ -101,6 +101,12 @@ export default function VideoCard({ video, index, progress = 0 }) {
       <div
         ref={cardRef}
         onClick={handleClick}
+        role="link"
+        tabIndex={0}
+        aria-label={video.title}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick() } }}
+        onFocus={onEnter}
+        onBlur={onLeave}
         onMouseMove={onMove}
         onMouseEnter={onEnter}
         onMouseLeave={onLeave}
@@ -206,11 +212,6 @@ export default function VideoCard({ video, index, progress = 0 }) {
           {isNew(video.created_at) && (
             <span style={{ position: 'absolute', top: '7px', left: '7px', background: 'linear-gradient(135deg,#1baf7a,#0d7a55)', color: 'white', fontSize: '9px', fontWeight: 800, padding: '2px 8px', borderRadius: '20px', textTransform: 'uppercase', letterSpacing: '0.05em', zIndex: 16 }}>
               New
-            </span>
-          )}
-          {video.is_admin_curated && !isNew(video.created_at) && (
-            <span style={{ position: 'absolute', top: '7px', left: '7px', background: 'linear-gradient(135deg,#ff3d3d,#ff6000)', color: 'white', fontSize: '9px', fontWeight: 800, padding: '2px 8px', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '3px', textTransform: 'uppercase', letterSpacing: '0.05em', zIndex: 16 }}>
-              <Flame size={8} />Staff Pick
             </span>
           )}
           {topHeight >= 720 && (
