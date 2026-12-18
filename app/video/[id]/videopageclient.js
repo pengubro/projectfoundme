@@ -355,16 +355,6 @@ export default function VideoPageClient() {
                     {video.categories.name}
                   </span>
                 )}
-                {video.is_admin_curated && (
-                  <span style={{
-                    fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase',
-                    letterSpacing: '0.08em', padding: '3px 10px', borderRadius: '20px',
-                    background: 'rgba(245,197,24,0.1)', color: 'var(--premium)',
-                    border: '1px solid rgba(245,197,24,0.25)',
-                  }}>
-                    Staff Pick
-                  </span>
-                )}
                 {video.is_premium_only && (
                   <span style={{
                     fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase',
