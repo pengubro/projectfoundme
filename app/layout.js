@@ -9,6 +9,11 @@ const inter = Inter({ subsets: ['latin'] })
 
 const BASE_URL = 'https://xpengu.com'
 
+export const viewport = {
+  themeColor: '#0a0a0a',
+  colorScheme: 'dark light',
+}
+
 export const metadata = {
   metadataBase: new URL(BASE_URL),
 
