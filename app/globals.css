@@ -49,6 +49,7 @@ body {
   color: var(--text);
   font-family: 'Inter', sans-serif;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 ::-webkit-scrollbar {
@@ -67,4 +68,37 @@ body {
 ::selection {
   background: var(--accent);
   color: white;
+}
+
+/* ── Universal: phones, tablets, TVs, desktops ─────────────────────────── */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Visible focus for keyboard, TV remotes and game controllers */
+:focus-visible {
+  outline: 3px solid var(--premium);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Touch screens: no sticky hover tilt, bigger tap targets for small controls */
+@media (hover: none) {
+  button, [role='button'], select { min-height: 40px; }
+}
+
+/* Respect "reduce motion" on phones, TVs and computers */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
