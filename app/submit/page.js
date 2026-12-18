@@ -53,6 +53,8 @@ export default function SubmitPage() {
   const [thumbPreview, setThumbPreview] = useState(null)
   const [duration, setDuration] = useState(0)
   const [dragOver, setDragOver] = useState(false)
+  const [curationScore, setCurationScore] = useState(75)
+  const [curationNote, setCurationNote] = useState('')
 
   // Auth check
   useEffect(() => {
@@ -201,7 +203,7 @@ export default function SubmitPage() {
       let approved = false
 
       if (!dbError && isAdmin) {
-        const f = { status: 'approved', is_admin_curated: true, reviewed_at: new Date().toISOString() }
+        const f = { status: 'approved', is_admin_curated: true, reviewed_at: new Date().toISOString(), curation_score: curationScore, curation_note: curationNote.trim() || null }
         for (let i = 0; i < 4; i++) {
           const { data: upd, error: upErr } = await supabase.from('videos').update(f)
             .eq('file_url', fileUrl).eq('submitted_by', user.id).select('id')
@@ -628,6 +630,43 @@ export default function SubmitPage() {
                 </p>
               )}
           </div>
+
+          {/* Curation score (admin only) */}
+          {profile?.is_admin && (
+            <div>
+              <label style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                fontSize: '0.8rem', fontWeight: 700,
+                color: 'var(--text2)', marginBottom: '0.6rem',
+                textTransform: 'uppercase', letterSpacing: '0.08em',
+              }}>
+                <span>Curation score</span>
+                <span style={{ color: curationScore >= 80 ? '#1baf7a' : curationScore >= 60 ? '#ff9500' : '#ff6b6b', fontWeight: 800 }}>
+                  {curationScore}/100
+                </span>
+              </label>
+              <input
+                type="range" min="0" max="100" step="1"
+                value={curationScore}
+                onChange={e => setCurationScore(Number(e.target.value))}
+                aria-label="Curation score"
+                style={{ width: '100%', accentColor: curationScore >= 80 ? '#1baf7a' : curationScore >= 60 ? '#ff9500' : '#ff6b6b' }}
+              />
+              <div style={{ height: '0.9rem' }} />
+              <textarea
+                value={curationNote}
+                onChange={e => setCurationNote(e.target.value)}
+                maxLength={200}
+                rows={2}
+                placeholder="Curator note (shown on Tonight's Pick and the video page). Optional."
+                style={{
+                  width: '100%', padding: '0.875rem 1rem', resize: 'vertical',
+                  background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '12px', color: 'var(--text)', fontSize: '0.95rem', outline: 'none',
+                }}
+              />
+            </div>
+          )}
 
           {/* Rules reminder */}
           <div style={{
