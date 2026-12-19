@@ -2,10 +2,14 @@
 import { useEffect, useRef } from 'react'
 
 // xPenguLogo.js
-// Simple and clear: a classic penguin wearing the crown. The site is king.
+// The xPengu penguin: googly eyes, red outline, crown on top.
 // Usage: <XPenguLogo size="navbar" /> | <XPenguLogo size="hero" /> | <XPenguLogo size="icon" />
-// The eyes follow the cursor (desktop only, costs almost nothing).
+// The googly eyes follow the cursor (desktop only, costs almost nothing).
 // Each size has its own gradient ids so several can sit on one page.
+
+const RED = '#ff3d3d'
+const REST_X = 8.5   // where the pupils sit when nobody is moving the mouse
+const REST_Y = 3
 
 function Mark({ k, size, glow = false, follow = false }) {
   const svgRef = useRef(null)
@@ -16,7 +20,7 @@ function Mark({ k, size, glow = false, follow = false }) {
     if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let raf = 0
-    let ex = 0, ey = 0
+    let ex = REST_X, ey = REST_Y
     const onMove = (e) => {
       if (raf) return
       raf = requestAnimationFrame(() => {
@@ -26,15 +30,15 @@ function Mark({ k, size, glow = false, follow = false }) {
         if (!svg || !g) return
         const r = svg.getBoundingClientRect()
         const dx = e.clientX - (r.left + r.width / 2)
-        const dy = e.clientY - (r.top + r.height * 0.31)
+        const dy = e.clientY - (r.top + r.height * 0.51)
         const dist = Math.hypot(dx, dy) || 1
-        const pull = Math.min(dist / 260, 1) * 1.3
+        const pull = Math.min(dist / 260, 1) * 7.5
         const tx = (dx / dist) * pull
         const ty = (dy / dist) * pull
         // glide a little instead of snapping
         ex += (tx - ex) * 0.5
         ey += (ty - ey) * 0.5
-        g.setAttribute('transform', `translate(${(ex - 1.1).toFixed(2)} ${(ey - 0.3).toFixed(2)})`)
+        g.setAttribute('transform', `translate(${ex.toFixed(2)} ${ey.toFixed(2)})`)
       })
     }
     window.addEventListener('pointermove', onMove, { passive: true })
@@ -42,69 +46,52 @@ function Mark({ k, size, glow = false, follow = false }) {
   }, [follow])
 
   return (
-    <svg ref={svgRef} width={size} height={size} viewBox="0 0 64 64" fill="none"
+    <svg ref={svgRef} width={(size * 264) / 380} height={size} viewBox="118 14 264 380" fill="none"
       xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
       style={glow ? { filter: 'drop-shadow(0 8px 28px rgba(255,61,61,0.45))' } : undefined}>
       <defs>
-        <radialGradient id={`bg-${k}`} cx="0.5" cy="0.42" r="0.7">
-          <stop offset="0" stopColor="#7a1210" />
-          <stop offset="0.6" stopColor="#2a0d0f" />
-          <stop offset="1" stopColor="#0d0d0f" />
-        </radialGradient>
-        <linearGradient id={`body-${k}`} gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="58">
-          <stop offset="0" stopColor="#34343b" />
-          <stop offset="0.5" stopColor="#17171a" />
-          <stop offset="1" stopColor="#0e0e10" />
+        <linearGradient id={`body-${k}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#303030" />
+          <stop offset="1" stopColor="#101010" />
         </linearGradient>
-        <linearGradient id={`cr-${k}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fffdf9" />
-          <stop offset="1" stopColor="#ddd6ca" />
+        <linearGradient id={`belly-${k}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f1f1f1" />
+          <stop offset="1" stopColor="#cbcbcb" />
         </linearGradient>
-        <linearGradient id={`bk-${k}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#ffb81f" />
-          <stop offset="1" stopColor="#ff7a1a" />
+        <linearGradient id={`crown-${k}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ff5148" />
+          <stop offset="1" stopColor="#d22a10" />
         </linearGradient>
-        <linearGradient id={`gd-${k}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffe27a" />
-          <stop offset="0.55" stopColor="#ffb81f" />
-          <stop offset="1" stopColor="#d98a00" />
+        <linearGradient id={`bar-${k}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ff5a50" />
+          <stop offset="1" stopColor="#cf2c14" />
         </linearGradient>
       </defs>
 
-      <rect width="64" height="64" rx="15" fill={`url(#bg-${k})`} />
-      <rect x="0.8" y="0.8" width="62.4" height="62.4" rx="14.3" fill="none" stroke="#ff3d3d" strokeWidth="1.4" />
-
-      <g transform="translate(3.2 4.6) scale(0.9)">
-        {/* feet */}
-        <ellipse cx="24.5" cy="59" rx="6" ry="2.7" fill={`url(#bk-${k})`} />
-        <ellipse cx="39.5" cy="59" rx="6" ry="2.7" fill={`url(#bk-${k})`} />
-        {/* flippers */}
-        <path d="M13 30 C5.5 36 5 47 9.5 53 C14.5 49 17 41 17 34Z" fill="#1d1d21" stroke="#3a3a42" strokeWidth="0.8" strokeLinejoin="round" />
-        <path d="M51 30 C58.5 36 59 47 54.5 53 C49.5 49 47 41 47 34Z" fill="#1d1d21" stroke="#3a3a42" strokeWidth="0.8" strokeLinejoin="round" />
-        {/* body */}
-        <path d="M32 8 C46 8 53 20 53 35 C53 50 47 58 32 58 C17 58 11 50 11 35 C11 20 18 8 32 8Z" fill={`url(#body-${k})`} />
-        {/* belly */}
-        <path d="M32 25 C41 25 45.5 33 45.5 42 C45.5 51 40.5 56 32 56 C23.5 56 18.5 51 18.5 42 C18.5 33 23 25 32 25Z" fill={`url(#cr-${k})`} />
-        {/* eyes */}
-        <circle cx="25" cy="19.5" r="3.6" fill="#fffdf9" />
-        <circle cx="39" cy="19.5" r="3.6" fill="#fffdf9" />
-        <g ref={eyesRef}>
-          <circle cx="26.2" cy="19.8" r="2" fill="#0e0e10" />
-          <circle cx="40.2" cy="19.8" r="2" fill="#0e0e10" />
-          <circle cx="26.9" cy="19" r="0.7" fill="#ffffff" />
-          <circle cx="40.9" cy="19" r="0.7" fill="#ffffff" />
-        </g>
-        {/* beak */}
-        <path d="M28 24 L36 24 Q36 26.5 32 30.5 Q28 26.5 28 24Z" fill={`url(#bk-${k})`} />
-        {/* crown */}
-        <g transform="translate(32 9.4) rotate(-8) scale(0.66) translate(-32 -9.4)">
-          <path d="M22.2 11.6 L20.6 0.8 L27.2 6.6 L32 -1.4 L36.8 6.6 L43.4 0.8 L41.8 11.6 Z"
-            fill={`url(#gd-${k})`} stroke="#a86a00" strokeWidth="0.6" strokeLinejoin="round" />
-          <rect x="22" y="10" width="20" height="3.4" rx="1" fill="#e49a00" stroke="#a86a00" strokeWidth="0.5" />
-          <circle cx="20.6" cy="0.9" r="1.6" fill="#ff3d3d" />
-          <circle cx="32" cy="-1.3" r="1.8" fill="#ff3d3d" />
-          <circle cx="43.4" cy="0.9" r="1.6" fill="#ff3d3d" />
-        </g>
+      {/* body + belly */}
+      <ellipse cx="248.5" cy="247.5" rx="96" ry="121.5" fill={`url(#body-${k})`} stroke={RED} strokeWidth="3.5" />
+      <ellipse cx="248" cy="264" rx="56.5" ry="80" fill={`url(#belly-${k})`} />
+      {/* flippers */}
+      <path d="M162 216 C140 232 124 268 127 300 C128 314 140 320 148 312 C158 300 162 262 162 216 Z" fill="#262626" stroke={RED} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M335 216 C357 232 373 268 370 300 C369 314 357 320 349 312 C339 300 335 262 335 216 Z" fill="#262626" stroke={RED} strokeWidth="3" strokeLinejoin="round" />
+      {/* feet */}
+      <ellipse cx="222" cy="368" rx="39" ry="14" fill="#ff9500" transform="rotate(-9 222 368)" />
+      <ellipse cx="281" cy="368" rx="39" ry="14" fill="#ff9500" transform="rotate(9 281 368)" />
+      {/* googly eyes */}
+      <circle cx="214" cy="207.5" r="24" fill="#ffffff" />
+      <circle cx="280" cy="207.5" r="26.5" fill="#ffffff" />
+      <g ref={eyesRef} transform={`translate(${REST_X} ${REST_Y})`}>
+        <circle cx="214" cy="207.5" r="16.5" fill="#111111" />
+        <circle cx="280" cy="207.5" r="16.5" fill="#111111" />
+        <circle cx="221.5" cy="201.5" r="6" fill="#ffffff" />
+        <circle cx="287.5" cy="201.5" r="6" fill="#ffffff" />
+      </g>
+      {/* beak */}
+      <path d="M229 231 L267 231 Q267 241 248 256 Q229 241 229 231 Z" fill="#ff9500" stroke="#ff9500" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* crown */}
+      <g transform="translate(0 9)">
+        <path d="M174 80 L183.5 41 L212.5 75 L248 24 L284 75 L312 41 L322 80 Z" fill={`url(#crown-${k})`} strokeLinejoin="round" />
+        <rect x="168.5" y="79" width="159" height="20" rx="10" fill={`url(#bar-${k})`} />
       </g>
     </svg>
   )
@@ -114,7 +101,7 @@ export default function XPenguLogo({ size = 'navbar', className = '' }) {
   if (size === 'icon') {
     return (
       <span className={className} style={{ display: 'inline-flex' }}>
-        <Mark k="i" size={32} />
+        <Mark k="i" size={34} />
       </span>
     )
   }
@@ -122,9 +109,9 @@ export default function XPenguLogo({ size = 'navbar', className = '' }) {
   if (size === 'hero') {
     return (
       <div className={className} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.1rem' }}>
-        <Mark k="h" size={120} glow follow />
+        <Mark k="h" size={150} glow follow />
         <div style={{ fontSize: '2.8rem', fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>
-          <span style={{ color: '#ff3d3d' }}>x</span>
+          <span style={{ color: RED }}>x</span>
           <span style={{ color: '#ffffff' }}>Pengu</span>
         </div>
       </div>
@@ -133,10 +120,10 @@ export default function XPenguLogo({ size = 'navbar', className = '' }) {
 
   // navbar
   return (
-    <div className={className} style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-      <Mark k="n" size={36} follow />
+    <div className={className} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <Mark k="n" size={42} follow />
       <span style={{ fontSize: '1.3rem', fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>
-        <span style={{ color: '#ff3d3d' }}>x</span>
+        <span style={{ color: RED }}>x</span>
         <span style={{ color: '#ffffff' }}>Pengu</span>
       </span>
     </div>
