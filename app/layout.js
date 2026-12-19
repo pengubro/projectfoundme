@@ -16,10 +16,11 @@ export const viewport = {
 
 export const metadata = {
   metadataBase: new URL(BASE_URL),
+  applicationName: 'xPengu',
 
   // ── Primary SEO ──────────────────────────────────────────────────────────
   title: {
-    default: 'xPengu',
+    default: 'xPengu | The Top 1% of Adult Videos, Human-Curated',
     template: '%s | xPengu',
   },
   description: 'xPengu is the only human-curated adult content platform. We have the top 1% adult content for which you scroll through hours wasting time to find some real perfect videos, join the community to help each other and enjoy the content of your type for free.',
@@ -52,8 +53,8 @@ export const metadata = {
     images: [
       {
         url: `${BASE_URL}/og-image.jpg`,
-        width: 1200,
-        height: 630,
+        width: 1600,
+        height: 840,
         alt: 'xPengu: The Top 1% Human Curated Adult Platform',
       },
     ],
@@ -83,13 +84,20 @@ export const metadata = {
   // ── Icons ────────────────────────────────────────────────────────────────
   icons: {
     icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
       { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
     apple: '/apple-touch-icon.png',
     shortcut: '/favicon.ico',
   },
   manifest: '/site.webmanifest',
+
+  // ── Adult-site labels (parental controls + ad networks look for these) ───
+  other: {
+    rating: 'adult',
+    RATING: 'RTA-5042-1996-1400-1577-RTA',
+  },
 
   // ── Verification (add these when you set up Google Search Console) ───────
   // verification: {
@@ -109,18 +117,30 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               '@context': 'https://schema.org',
-              '@type': 'WebSite',
-              name: 'xPengu',
-              url: BASE_URL,
-              description: 'xPengu is the only human-curated adult content platform. We have the top 1% adult content for which you scroll through hours wasting time to find some real perfect videos, join the community to help each other and enjoy the content of your type for free.',
-              potentialAction: {
-                '@type': 'SearchAction',
-                target: {
-                  '@type': 'EntryPoint',
-                  urlTemplate: `${BASE_URL}/?q={search_term_string}`,
+              '@graph': [
+                {
+                  '@type': 'WebSite',
+                  '@id': `${BASE_URL}/#website`,
+                  name: 'xPengu',
+                  alternateName: ['XPengu'],
+                  url: `${BASE_URL}/`,
+                  inLanguage: 'en',
+                  description: 'Human-curated adult videos. Only the top 1%.',
+                  publisher: { '@id': `${BASE_URL}/#organization` },
                 },
-                'query-input': 'required name=search_term_string',
-              },
+                {
+                  '@type': 'Organization',
+                  '@id': `${BASE_URL}/#organization`,
+                  name: 'xPengu',
+                  url: `${BASE_URL}/`,
+                  logo: {
+                    '@type': 'ImageObject',
+                    url: `${BASE_URL}/icon-512.png`,
+                    width: 512,
+                    height: 512,
+                  },
+                },
+              ],
             }),
           }}
         />
