@@ -64,6 +64,10 @@ export async function GET(request) {
     const list = (data || []).slice().sort((a, b) =>
       ((a.display_order ?? 9999) - (b.display_order ?? 9999)) || String(a.name).localeCompare(String(b.name)))
     payload = { categories: list.map(c => ({ id: c.id, name: c.name, slug: c.slug })) }
+    if (list.length === 0) {
+      // never cache an empty list, so one bad moment can't hide the categories
+      return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store' } })
+    }
   } else {
     const run = async (select) => {
       let query = supabase.from('videos').select(select, { count: 'exact' }).eq('status', 'approved')
