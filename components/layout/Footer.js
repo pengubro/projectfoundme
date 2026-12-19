@@ -127,6 +127,7 @@ export default function Footer() {
                 { href: '/terms', label: 'Terms of Service' },
                 { href: '/privacy', label: 'Privacy Policy' },
                 { href: '/dmca', label: 'DMCA Takedown' },
+                { href: '/compliance', label: 'Compliance & Reporting' },
               ].map(l => (
                 <Link key={l.href} href={l.href} style={{
                   fontSize: '0.85rem', color: 'var(--text2)',
@@ -179,6 +180,7 @@ export default function Footer() {
               { href: '/terms', label: 'Terms' },
               { href: '/privacy', label: 'Privacy' },
               { href: '/dmca', label: 'DMCA' },
+              { href: '/compliance', label: 'Compliance' },
             ].map(l => (
               <Link key={l.href} href={l.href} style={{
                 fontSize: '0.75rem', color: 'var(--text2)',
