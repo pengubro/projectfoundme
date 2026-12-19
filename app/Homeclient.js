@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import VideoCard from '@/components/Videocard'
 import SilkBackground from '@/components/SilkBackground'
-import { Eye, Clock, Flame, Crown, TrendingUp, Sparkles, Star, ChevronRight, Zap, Lock } from 'lucide-react'
+import Link from 'next/link'
+import { Eye, Clock, Flame, Crown, TrendingUp, Sparkles, Star, ChevronRight, Zap, Lock, Bookmark } from 'lucide-react'
 
 // ── Typewriter hook ────────────────────────────────────────────────────────────
 function useTypewriter(phrases, { speed = 60, deleteSpeed = 35, pause = 1800 } = {}) {
@@ -106,7 +107,7 @@ function NudgeStrip({ seen }) {
           You've scrolled past {seen} videos.
         </p>
         <p style={{ fontSize: '0.78rem', color: 'var(--text2)' }}>
-          The ones below are rated higher by the community. Keep going.
+          Still with us? The good stuff is just below.
         </p>
       </div>
       <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -184,7 +185,7 @@ function TonightsPick() {
           </p>
         )}
         <span style={{ alignSelf: 'flex-start', marginTop: '2px', background: 'linear-gradient(135deg, #ff3d3d, #cc2200)', color: '#fff', fontWeight: 800, fontSize: '0.8rem', padding: '8px 18px', borderRadius: '10px', boxShadow: '0 8px 24px rgba(255,61,61,0.3)' }}>
-          Watch now
+          Press play
         </span>
       </div>
       <style>{`@media (max-width: 760px){ .tp-wrap{ flex-direction: column !important; max-height: none !important; } .tp-thumb{ flex: none !important; width: 100%; } }`}</style>
@@ -195,13 +196,23 @@ function TonightsPick() {
 // ── Personal rows: continue watching + because you watched ─────────────────────
 const ROW_SELECT = `
   id, title, thumbnail_url, duration_seconds, view_count, like_count,
-  is_premium_only, is_admin_curated, created_at, category_id,
+  is_premium_only, is_admin_curated, created_at, category_id, curation_score,
   categories ( name )
+`
+
+const SAVED_SELECT = `
+  added_at,
+  videos (
+    id, title, thumbnail_url, duration_seconds, view_count, like_count,
+    is_premium_only, is_admin_curated, created_at, category_id, curation_score, status,
+    categories ( name )
+  )
 `
 
 function PersonalRows({ supabase }) {
   const [cont, setCont] = useState([])
   const [recs, setRecs] = useState([])
+  const [saved, setSaved] = useState([])
 
   useEffect(() => {
     let cancelled = false
@@ -209,6 +220,23 @@ function PersonalRows({ supabase }) {
       try {
         const { data: { user } } = await supabase.auth.getUser()
         if (!user || cancelled) return
+
+        // Saved for later (the Watch Later list), works even with no watch history
+        try {
+          const { data: lists } = await supabase
+            .from('playlists').select('id')
+            .eq('user_id', user.id).eq('name', 'Watch Later').limit(1)
+          const listId = lists && lists[0] && lists[0].id
+          if (listId && !cancelled) {
+            const { data: sv } = await supabase
+              .from('playlist_videos').select(SAVED_SELECT)
+              .eq('playlist_id', listId)
+              .order('added_at', { ascending: false }).limit(12)
+            if (!cancelled) {
+              setSaved((sv || []).map(r => r.videos).filter(v => v && v.status === 'approved'))
+            }
+          }
+        } catch (e) {}
 
         const { data: rows, error } = await supabase
           .from('watch_progress')
@@ -253,11 +281,18 @@ function PersonalRows({ supabase }) {
     return () => { cancelled = true }
   }, [])
 
-  const row = (icon, title, items) => (
+  const row = (icon, title, items, seeAllHref) => (
     <section style={{ marginBottom: '28px' }}>
-      <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 800, color: 'var(--text)', marginBottom: '12px' }}>
-        {icon}{title}
-      </h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+        <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 800, color: 'var(--text)', margin: 0 }}>
+          {icon}{title}
+        </h2>
+        {seeAllHref && (
+          <Link href={seeAllHref} style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>
+            See all
+          </Link>
+        )}
+      </div>
       <div style={{
         display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'min(260px, 72vw)',
         gap: '14px', overflowX: 'auto', paddingBottom: '6px', scrollbarWidth: 'none',
@@ -271,11 +306,12 @@ function PersonalRows({ supabase }) {
     </section>
   )
 
-  if (cont.length === 0 && recs.length === 0) return null
+  if (cont.length === 0 && recs.length === 0 && saved.length === 0) return null
   return (
     <div>
-      {cont.length > 0 && row(<Clock size={16} color="#ff3d3d" />, 'Continue watching', cont)}
-      {recs.length > 0 && row(<Sparkles size={16} color="#f5c518" />, 'Because you watched', recs.map(v => ({ video: v })))}
+      {cont.length > 0 && row(<Clock size={16} color="#ff3d3d" />, 'Where you left off', cont)}
+      {saved.length > 0 && row(<Bookmark size={16} color="#2a78d6" />, 'Saved for tonight', saved.map(v => ({ video: v })), '/profile')}
+      {recs.length > 0 && row(<Sparkles size={16} color="#f5c518" />, 'Since you liked those', recs.map(v => ({ video: v })))}
     </div>
   )
 }
@@ -500,9 +536,9 @@ export default function Home() {
               minWidth: '180px',
             }}>
               {[
-                { label: 'Videos in The Vault', val: totalCount > 0 ? String(totalCount) : '247', color: 'var(--text)', sub: 'handpicked' },
+                { label: 'Videos in The Vault', val: totalCount > 0 ? String(totalCount) : '...', color: 'var(--text)', sub: 'handpicked, zero filler' },
                 { label: 'Passed curation', val: 'top 1%', color: 'var(--accent)', sub: 'of everything' },
-                { label: 'Your time saved', val: 'infinite', color: 'var(--premium)', sub: 'hours minimum' },
+                { label: 'Your time saved', val: 'infinite', color: 'var(--premium)', sub: 'hours, at least' },
               ].map(({ label, val, color, sub }) => (
                 <div key={label} style={{
                   padding: '16px 20px', borderRadius: '12px',
@@ -521,7 +557,7 @@ export default function Home() {
                 display: 'flex', alignItems: 'center', gap: '7px',
                 fontSize: '11px', color: 'var(--accent)', fontWeight: 700,
               }}>
-                <Zap size={12} fill="currentColor" /> Vault updated every week
+                <Zap size={12} fill="currentColor" /> Fresh picks every week
               </div>
             </div>
           </div>
