@@ -23,6 +23,53 @@ const parseExtras = (files) => {
   return { qualities, preview }
 }
 
+const CAT_CACHE_KEY = 'xpengu_categories_v1'
+const DRAFT_KEY = 'xpengu_upload_draft_v1'
+
+function sortCats(list) {
+  return list.slice().sort((a, b) => String(a.name).localeCompare(String(b.name)))
+}
+
+async function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), ms)
+  try {
+    return await fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+// Tries the fast cached list, then the database directly, up to 3 rounds.
+// Only ever returns a non-empty list, or null plus a reason.
+async function fetchCategories(supabase) {
+  let err = ''
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetchWithTimeout('/api/feed?kind=categories', 8000)
+      if (r.ok) {
+        const j = await r.json()
+        if (Array.isArray(j.categories) && j.categories.length) return { cats: j.categories, err: '' }
+        err = 'the list came back empty'
+      } else {
+        err = 'server answered ' + r.status
+      }
+    } catch (e) {
+      err = e && e.name === 'AbortError' ? 'the request timed out' : ((e && e.message) || 'network problem')
+    }
+    try {
+      const { data, error } = await supabase.from('categories').select('id, name').order('name')
+      if (error) err = error.message
+      else if (data && data.length) return { cats: data, err: '' }
+      else err = 'the categories table returned no rows'
+    } catch (e) {
+      err = (e && e.message) || 'network problem'
+    }
+    await new Promise((res) => setTimeout(res, 800 * (attempt + 1)))
+  }
+  return { cats: null, err }
+}
+
 export default function SubmitPage() {
   const router = useRouter()
   const supabase = createClient()
@@ -33,6 +80,8 @@ export default function SubmitPage() {
   const [profile, setProfile] = useState(null)
   const [categories, setCategories] = useState([])
   const [catError, setCatError] = useState('')
+  const [catLoading, setCatLoading] = useState(true)
+  const [catTick, setCatTick] = useState(0)
   const [loading, setLoading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadStage, setUploadStage] = useState('video')
@@ -59,35 +108,63 @@ export default function SubmitPage() {
   // Auth check
   useEffect(() => {
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { router.push('/login'); return }
-      setUser(user)
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single()
-      if (profile) setProfile(profile)
-      // Categories: try the cached public list first, then ask the database directly
-      let cats = null
-      let catErr = ''
       try {
-        const r = await fetch('/api/feed?kind=categories')
-        if (r.ok) { const j = await r.json(); cats = j.categories }
-      } catch (e) {}
-      if (!cats || cats.length === 0) {
-        const { data, error } = await supabase.from('categories').select('id, name').order('name')
-        if (error) catErr = error.message
-        cats = data
-      }
-      if (cats && cats.length) {
-        setCategories(cats.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))))
-      } else {
-        setCatError(catErr || 'No categories came back from the database.')
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) { router.push('/login'); return }
+        setUser(user)
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .single()
+        if (profile) setProfile(profile)
+      } catch (e) {
+        setError('Could not check your login. Reload the page.')
       }
     }
     init()
   }, [])
+
+  // Categories load on their own, so a slow login check can never hide them.
+  // The last good list is kept on this device and shown instantly next time.
+  useEffect(() => {
+    let alive = true
+    let hadCache = false
+    try {
+      const saved = JSON.parse(localStorage.getItem(CAT_CACHE_KEY) || 'null')
+      if (Array.isArray(saved) && saved.length) { setCategories(saved); hadCache = true }
+    } catch (e) {}
+    setCatLoading(true)
+    ;(async () => {
+      const { cats, err } = await fetchCategories(supabase)
+      if (!alive) return
+      if (cats) {
+        const sorted = sortCats(cats)
+        setCategories(sorted)
+        setCatError('')
+        try { localStorage.setItem(CAT_CACHE_KEY, JSON.stringify(sorted)) } catch (e) {}
+      } else if (!hadCache) {
+        setCatError(err || 'unknown problem')
+      }
+      setCatLoading(false)
+    })()
+    return () => { alive = false }
+  }, [catTick])
+
+  // Keep the form text and chosen category if the page reloads mid-way
+  useEffect(() => {
+    try {
+      const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null')
+      if (d) {
+        if (d.title) setTitle(d.title)
+        if (d.description) setDescription(d.description)
+        if (d.categoryId) setCategoryId(d.categoryId)
+      }
+    } catch (e) {}
+  }, [])
+  useEffect(() => {
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ title, description, categoryId })) } catch (e) {}
+  }, [title, description, categoryId])
 
   const handleVideoSelect = (file) => {
     const okType = file && ['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)
@@ -218,6 +295,7 @@ export default function SubmitPage() {
       if (dbError) throw new Error(dbError.message)
 
       setUploadProgress(100)
+      try { sessionStorage.removeItem(DRAFT_KEY) } catch (e) {}
       setStep('success')
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.')
@@ -619,14 +697,21 @@ export default function SubmitPage() {
               onFocus={e => e.target.style.borderColor = 'rgba(255,61,61,0.5)'}
               onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
             >
-              <option value="">Select a category</option>
+              <option value="">{catLoading && categories.length === 0 ? 'Loading categories…' : 'Select a category'}</option>
               {categories.map(cat => (
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
             </select>
-              {catError && (
+              {catError && categories.length === 0 && (
                 <p style={{ color: '#ff6b6b', fontSize: '0.8rem', marginTop: '0.5rem' }}>
-                  Could not load categories: {catError}
+                  Could not load categories ({catError}).{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setCatError(''); setCatTick(t => t + 1) }}
+                    style={{ background: 'none', border: 'none', color: '#fff', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
+                  >
+                    Try again
+                  </button>
                 </p>
               )}
           </div>
