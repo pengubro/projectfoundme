@@ -217,9 +217,9 @@ function SavedVideos({ supabase, userId }) {
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" strokeWidth="1.5" style={{ margin: '0 auto 1rem', display: 'block' }}>
         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
       </svg>
-      <p style={{ color: 'var(--text2)', fontSize: '0.95rem', fontWeight: 600 }}>No saved videos yet</p>
+      <p style={{ color: 'var(--text2)', fontSize: '0.95rem', fontWeight: 600 }}>Nothing saved yet</p>
       <p style={{ color: 'var(--text2)', fontSize: '0.82rem', marginTop: '6px', opacity: 0.7 }}>
-        Hit the bookmark icon on any video to save it here
+        Tap the bookmark on any video and it lands here, ready for later.
       </p>
     </div>
   )
@@ -279,9 +279,9 @@ function SubmittedVideos({ supabase, userId }) {
         <polyline points="17 8 12 3 7 8" />
         <line x1="12" y1="3" x2="12" y2="15" />
       </svg>
-      <p style={{ color: 'var(--text2)', fontSize: '0.95rem', fontWeight: 600 }}>No submissions yet</p>
+      <p style={{ color: 'var(--text2)', fontSize: '0.95rem', fontWeight: 600 }}>Nothing submitted yet</p>
       <p style={{ color: 'var(--text2)', fontSize: '0.82rem', marginTop: '6px', opacity: 0.7 }}>
-        Think you found a banger? Submit it and our curator will review it.
+        Know a video that belongs in the top 1%? Send it in and the curator will take a look.
       </p>
       <Link href="/submit" style={{
         display: 'inline-block', marginTop: '1.25rem',
@@ -485,7 +485,7 @@ function Settings({ supabase, profile, onUpdate }) {
           <textarea
             value={bio}
             onChange={e => setBio(e.target.value)}
-            placeholder="Say something about yourself..."
+            placeholder="A line about you. Optional."
             rows={3}
             maxLength={200}
             style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }}
