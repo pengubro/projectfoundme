@@ -195,7 +195,7 @@ export default function CommentSection({ videoId, currentUser }) {
           value={newComment}
           onChange={setNewComment}
           onSubmit={handleSubmit}
-          placeholder="Say something legendary..."
+          placeholder="What did you think?"
           submitting={submitting}
         />
         {!currentUser && (
@@ -216,7 +216,7 @@ export default function CommentSection({ videoId, currentUser }) {
           border: '1px solid rgba(255,255,255,0.05)',
         }}>
           <MessageSquare size={32} color="var(--text2)" style={{ marginBottom: '0.75rem', opacity: 0.4 }} />
-          <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>No comments yet. Be the first.</p>
+          <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Nobody has said anything yet. Go first.</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
