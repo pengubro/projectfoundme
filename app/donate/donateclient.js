@@ -128,13 +128,13 @@ function WalletCard({ wallet }) {
     <div style={{
       background: 'var(--surface)',
       border: `1px solid ${wallet.color}30`,
-      borderRadius: '16px',
+      borderRadius: '2px',
       padding: '1.25rem',
       transition: 'border-color 0.2s',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.75rem' }}>
         <div style={{
-          width: 38, height: 38, borderRadius: '10px',
+          width: 38, height: 38, borderRadius: '2px',
           background: wallet.bg,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
@@ -153,7 +153,7 @@ function WalletCard({ wallet }) {
 
       <div style={{
         background: 'var(--surface2)',
-        borderRadius: '10px',
+        borderRadius: '2px',
         padding: '10px 12px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         gap: '8px',
@@ -174,7 +174,7 @@ function WalletCard({ wallet }) {
             style={{
               background: copied ? 'rgba(27,175,122,0.15)' : 'var(--surface)',
               border: `1px solid ${copied ? 'rgba(27,175,122,0.3)' : 'rgba(255,255,255,0.1)'}`,
-              borderRadius: '8px',
+              borderRadius: '2px',
               padding: '5px 10px',
               color: copied ? '#1baf7a' : 'var(--text2)',
               fontSize: '0.72rem', fontWeight: 700,
@@ -284,7 +284,7 @@ export default function DonatePage() {
           position: 'absolute', top: '50%', left: '50%',
           transform: 'translate(-50%, -60%)',
           width: '700px', height: '400px',
-          background: 'radial-gradient(ellipse, rgba(245,197,24,0.06) 0%, transparent 70%)',
+          background: 'none',
           pointerEvents: 'none',
         }} />
 
@@ -294,7 +294,7 @@ export default function DonatePage() {
             display: 'inline-flex', alignItems: 'center', gap: '8px',
             background: 'rgba(245,197,24,0.08)',
             border: '1px solid rgba(245,197,24,0.2)',
-            borderRadius: '999px',
+            borderRadius: '2px',
             padding: '6px 16px',
             marginBottom: '1.5rem',
           }}>
@@ -319,7 +319,7 @@ export default function DonatePage() {
           }}>
             There is a real person{' '}
             <span style={{
-              background: 'linear-gradient(135deg, #f5c518, #ff9500)',
+              background: '#f5c518',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
@@ -352,7 +352,7 @@ export default function DonatePage() {
                 <div style={{
                   fontSize: '1.3rem', fontWeight: 900,
                   color: 'var(--text)', letterSpacing: '-0.02em',
-                  background: 'linear-gradient(135deg, #f5c518, #ff9500)',
+                  background: '#f5c518',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}>
@@ -382,7 +382,7 @@ export default function DonatePage() {
         <div style={{
           background: 'var(--surface)',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '20px',
+          borderRadius: '2px',
           padding: '2rem',
           display: 'grid',
           gridTemplateColumns: 'auto 1fr',
@@ -391,8 +391,8 @@ export default function DonatePage() {
         }}>
           {/* Anonymous avatar */}
           <div style={{
-            width: 72, height: 72, borderRadius: '50%',
-            background: 'linear-gradient(135deg, rgba(245,197,24,0.2), rgba(255,149,0,0.2))',
+            width: 72, height: 72, borderRadius: '2px',
+            background: 'rgba(245,197,24,0.2)',
             border: '2px solid rgba(245,197,24,0.3)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
@@ -415,7 +415,7 @@ export default function DonatePage() {
                 color: '#f5c518',
                 background: 'rgba(245,197,24,0.1)',
                 border: '1px solid rgba(245,197,24,0.2)',
-                padding: '2px 8px', borderRadius: '999px',
+                padding: '2px 8px', borderRadius: '2px',
               }}>
                 Anonymous
               </span>
@@ -425,7 +425,7 @@ export default function DonatePage() {
                 color: '#1baf7a',
                 background: 'rgba(27,175,122,0.1)',
                 border: '1px solid rgba(27,175,122,0.2)',
-                padding: '2px 8px', borderRadius: '999px',
+                padding: '2px 8px', borderRadius: '2px',
               }}>
                 Independent
               </span>
@@ -472,7 +472,7 @@ export default function DonatePage() {
                   ? tier.bg
                   : 'var(--surface)',
                 border: `1px solid ${selectedTier === tier.id ? tier.color + '50' : 'rgba(255,255,255,0.06)'}`,
-                borderRadius: '16px',
+                borderRadius: '2px',
                 padding: '1.25rem',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
@@ -484,7 +484,7 @@ export default function DonatePage() {
                   position: 'absolute', top: -10, right: 16,
                   background: tier.color,
                   color: '#000', fontSize: '0.65rem', fontWeight: 800,
-                  padding: '3px 10px', borderRadius: '999px',
+                  padding: '3px 10px', borderRadius: '2px',
                   textTransform: 'uppercase', letterSpacing: '0.08em',
                 }}>
                   Most popular
@@ -494,7 +494,7 @@ export default function DonatePage() {
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
                 {/* Select circle */}
                 <div style={{
-                  width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
+                  width: 20, height: 20, borderRadius: '2px', flexShrink: 0,
                   border: `2px solid ${selectedTier === tier.id ? tier.color : 'rgba(255,255,255,0.2)'}`,
                   background: selectedTier === tier.id ? tier.color : 'transparent',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -540,21 +540,21 @@ export default function DonatePage() {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             gap: '10px', width: '100%',
             padding: '16px',
-            background: 'linear-gradient(135deg, #f5c518, #ff9500)',
-            color: '#000', border: 'none', borderRadius: '14px',
+            background: '#f5c518',
+            color: '#000', border: 'none', borderRadius: '2px',
             fontSize: '1rem', fontWeight: 900,
             textDecoration: 'none',
             letterSpacing: '0.02em',
-            boxShadow: '0 8px 32px rgba(245,197,24,0.2)',
+            boxShadow: 'none',
             transition: 'transform 0.15s, box-shadow 0.15s',
           }}
           onMouseEnter={e => {
             e.currentTarget.style.transform = 'translateY(-2px)'
-            e.currentTarget.style.boxShadow = '0 12px 40px rgba(245,197,24,0.3)'
+            e.currentTarget.style.boxShadow = 'none'
           }}
           onMouseLeave={e => {
             e.currentTarget.style.transform = 'translateY(0)'
-            e.currentTarget.style.boxShadow = '0 8px 32px rgba(245,197,24,0.2)'
+            e.currentTarget.style.boxShadow = 'none'
           }}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -598,7 +598,7 @@ export default function DonatePage() {
           marginTop: '1rem',
           background: 'rgba(42,120,214,0.06)',
           border: '1px solid rgba(42,120,214,0.15)',
-          borderRadius: '12px',
+          borderRadius: '2px',
           padding: '12px 16px',
           fontSize: '0.78rem', color: 'var(--text2)',
           lineHeight: 1.6, textAlign: 'center',
@@ -613,12 +613,12 @@ export default function DonatePage() {
         <div style={{
           background: 'var(--surface)',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '20px',
+          borderRadius: '2px',
           padding: '2.5rem',
           textAlign: 'center',
         }}>
           <div style={{
-            width: 50, height: 50, borderRadius: '14px',
+            width: 50, height: 50, borderRadius: '2px',
             background: 'rgba(245,197,24,0.1)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             margin: '0 auto 1.25rem',
@@ -659,7 +659,7 @@ export default function DonatePage() {
             display: 'inline-flex', alignItems: 'center', gap: '8px',
             background: 'rgba(245,197,24,0.08)',
             border: '1px solid rgba(245,197,24,0.2)',
-            borderRadius: '999px',
+            borderRadius: '2px',
             padding: '8px 18px',
           }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="#f5c518">
@@ -676,7 +676,7 @@ export default function DonatePage() {
       <div style={{ maxWidth: '680px', margin: '3rem auto 0', padding: '0 1.5rem' }}>
         <div style={{
           background: 'var(--surface2)',
-          borderRadius: '14px',
+          borderRadius: '2px',
           padding: '1.25rem 1.5rem',
           display: 'flex', alignItems: 'flex-start', gap: '12px',
         }}>
