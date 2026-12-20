@@ -77,7 +77,7 @@ export default function Navbar() {
 
   const AvatarCircle = ({ size = 32 }) => (
     <div style={{
-      width: size, height: size, borderRadius: '50%',
+      width: size, height: size, borderRadius: '2px',
       background: profile?.avatar_url ? 'transparent' : getAvatarColor(profile?.username),
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: size * 0.38, fontWeight: 700, color: '#fff',
@@ -126,7 +126,7 @@ export default function Navbar() {
           <Link href="/donate" style={{
             color: '#ff6b6b', fontSize: '0.875rem', fontWeight: 700,
             textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px',
-            padding: '5px 12px', borderRadius: '20px',
+            padding: '5px 12px', borderRadius: '2px',
             background: 'rgba(255,61,61,0.08)',
             border: '1px solid rgba(255,61,61,0.2)',
             transition: 'all 0.15s',
@@ -145,7 +145,7 @@ export default function Navbar() {
           <button
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             style={{
-              padding: '6px', borderRadius: '8px', border: 'none', cursor: 'pointer',
+              padding: '6px', borderRadius: '2px', border: 'none', cursor: 'pointer',
               background: 'var(--surface2)', color: 'var(--text)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               transition: 'transform 0.2s',
@@ -163,7 +163,7 @@ export default function Navbar() {
           {mounted && !user && (
             <>
               <Link href="/login" className="hidden md:block" style={{
-                padding: '6px 16px', borderRadius: '8px', fontSize: '0.875rem',
+                padding: '6px 16px', borderRadius: '2px', fontSize: '0.875rem',
                 fontWeight: 600, textDecoration: 'none', color: 'var(--text)',
                 background: 'var(--surface2)', transition: 'all 0.2s',
               }}
@@ -173,7 +173,7 @@ export default function Navbar() {
                 Login
               </Link>
               <Link href="/register" className="hidden md:block" style={{
-                padding: '6px 16px', borderRadius: '8px', fontSize: '0.875rem',
+                padding: '6px 16px', borderRadius: '2px', fontSize: '0.875rem',
                 fontWeight: 700, textDecoration: 'none', color: '#fff',
                 background: 'var(--accent)', transition: 'all 0.2s',
               }}
@@ -196,7 +196,7 @@ export default function Navbar() {
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '8px', padding: '4px',
-                  borderRadius: '10px', transition: 'background 0.2s',
+                  borderRadius: '2px', transition: 'background 0.2s',
                 }}
                 onMouseEnter={e => e.currentTarget.style.background = 'var(--surface2)'}
                 onMouseLeave={e => { if (!avatarOpen) e.currentTarget.style.background = 'none' }}
@@ -208,10 +208,10 @@ export default function Navbar() {
               {avatarOpen && (
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 10px)', right: 0,
-                  width: '220px', borderRadius: '14px',
+                  width: '220px', borderRadius: '2px',
                   background: 'var(--surface)',
                   border: '1px solid rgba(255,255,255,0.08)',
-                  boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+                  boxShadow: 'none',
                   overflow: 'hidden', zIndex: 100,
                 }}>
                   <div style={{
@@ -247,7 +247,7 @@ export default function Navbar() {
                       onClick={handleLogout}
                       style={{
                         width: '100%', display: 'flex', alignItems: 'center', gap: '10px',
-                        padding: '8px 12px', borderRadius: '8px', border: 'none',
+                        padding: '8px 12px', borderRadius: '2px', border: 'none',
                         background: 'none', cursor: 'pointer', color: '#ff6b6b',
                         fontSize: '0.875rem', fontWeight: 600, textAlign: 'left',
                         transition: 'background 0.15s',
@@ -270,7 +270,7 @@ export default function Navbar() {
             aria-expanded={menuOpen}
             className="md:hidden"
             style={{
-              padding: '6px', borderRadius: '8px', border: 'none', cursor: 'pointer',
+              padding: '6px', borderRadius: '2px', border: 'none', cursor: 'pointer',
               background: 'var(--surface2)', color: 'var(--text)',
               display: 'flex', alignItems: 'center',
             }}
@@ -292,7 +292,7 @@ export default function Navbar() {
             <div style={{
               display: 'flex', alignItems: 'center', gap: '10px',
               padding: '10px 12px', marginBottom: '8px',
-              background: 'var(--surface2)', borderRadius: '10px',
+              background: 'var(--surface2)', borderRadius: '2px',
             }}>
               <AvatarCircle size={36} />
               <div>
@@ -313,14 +313,14 @@ export default function Navbar() {
           {!user ? (
             <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
               <Link href="/login" onClick={() => setMenuOpen(false)} style={{
-                flex: 1, padding: '10px', borderRadius: '10px', textAlign: 'center',
+                flex: 1, padding: '10px', borderRadius: '2px', textAlign: 'center',
                 background: 'var(--surface2)', color: 'var(--text)',
                 fontWeight: 600, fontSize: '0.875rem', textDecoration: 'none',
               }}>
                 Login
               </Link>
               <Link href="/register" onClick={() => setMenuOpen(false)} style={{
-                flex: 1, padding: '10px', borderRadius: '10px', textAlign: 'center',
+                flex: 1, padding: '10px', borderRadius: '2px', textAlign: 'center',
                 background: 'var(--accent)', color: '#fff',
                 fontWeight: 700, fontSize: '0.875rem', textDecoration: 'none',
               }}>
@@ -331,7 +331,7 @@ export default function Navbar() {
             <button
               onClick={handleLogout}
               style={{
-                marginTop: '8px', padding: '10px', borderRadius: '10px',
+                marginTop: '8px', padding: '10px', borderRadius: '2px',
                 background: 'rgba(255,61,61,0.1)', border: '1px solid rgba(255,61,61,0.2)',
                 color: '#ff6b6b', fontWeight: 700, fontSize: '0.875rem',
                 cursor: 'pointer', display: 'flex', alignItems: 'center',
@@ -351,7 +351,7 @@ function DropdownLink({ href, icon, label, onClick, gold }) {
   return (
     <Link href={href} onClick={onClick} style={{
       display: 'flex', alignItems: 'center', gap: '10px',
-      padding: '8px 12px', borderRadius: '8px', textDecoration: 'none',
+      padding: '8px 12px', borderRadius: '2px', textDecoration: 'none',
       color: gold ? 'var(--premium)' : 'var(--text)',
       fontSize: '0.875rem', fontWeight: 600, transition: 'background 0.15s',
     }}
@@ -366,7 +366,7 @@ function DropdownLink({ href, icon, label, onClick, gold }) {
 function MobileLink({ href, label, onClick, gold, red }) {
   return (
     <Link href={href} onClick={onClick} style={{
-      display: 'block', padding: '10px 12px', borderRadius: '10px',
+      display: 'block', padding: '10px 12px', borderRadius: '2px',
       textDecoration: 'none', fontWeight: 600, fontSize: '0.875rem',
       color: gold ? 'var(--premium)' : red ? '#ff6b6b' : 'var(--text)',
       transition: 'background 0.15s',
