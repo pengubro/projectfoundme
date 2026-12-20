@@ -26,54 +26,31 @@ export default function AgeGate() {
   if (!show) return null
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      width: '100vw',
-      height: '100vh',
-      zIndex: 99999,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '1.5rem',
-      background: 'radial-gradient(ellipse at center, #1a0000 0%, #000000 75%)',
+    <div role="dialog" aria-modal="true" aria-labelledby="agegate-title" style={{
+      position: 'fixed', inset: 0, zIndex: 99999,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: '1.5rem', overflowY: 'auto',
+      background: '#0a0a0a',
     }}>
       <div style={{
-        textAlign: 'center',
-        maxWidth: '520px',
-        width: '100%',
-        padding: '3rem 2.25rem',
-        borderRadius: '24px',
-        background: 'rgba(15,15,15,0.98)',
-        border: '1px solid rgba(255,61,61,0.25)',
-        boxShadow: '0 40px 100px rgba(0,0,0,0.8)',
+        textAlign: 'center', maxWidth: '520px', width: '100%',
+        padding: '2.5rem 2.25rem 2rem',
+        background: '#111111',
+        border: '1px solid #262626',
+        borderTop: '3px solid #ff3d3d',
+        borderRadius: '2px',
       }}>
 
-       <XPenguLogo size="hero" />
+        <XPenguLogo size="hero" />
 
-        <h1 style={{
-          fontSize: '2.4rem', fontWeight: 900, marginBottom: '0.4rem',
-          letterSpacing: '-0.03em', lineHeight: 1.05,
-          background: 'linear-gradient(90deg, #ff3d3d, #ff9500, #ff3d3d)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-        }}>
-          
-        </h1>
-
-        <p style={{
+        <p id="agegate-title" style={{
           fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.16em',
-          color: '#666', marginBottom: '2rem', fontWeight: 600,
+          color: '#8a8a8a', margin: '1.25rem 0 1.75rem', fontWeight: 600, lineHeight: 1.6,
         }}>
-            This sanctuary holds the top 1% of adult content -- for legendary audiences only
-
+          This sanctuary holds the top 1% of adult content -- for legendary audiences only
         </p>
 
-        <div style={{
-          height: '1px',
-          background: 'linear-gradient(90deg, transparent, rgba(255,61,61,0.3), transparent)',
-          marginBottom: '1.75rem',
-        }} />
+        <div style={{ height: '1px', background: '#262626', marginBottom: '1.75rem' }} />
 
         <p style={{
           fontSize: '1rem', fontWeight: 700, lineHeight: 1.7,
@@ -83,20 +60,17 @@ export default function AgeGate() {
           and conscious enough to enjoy this space without letting it shape how you
           see or treat real people? Because the real world and people
           deserve far more respect and kindness.
-          
-          
         </p>
 
         <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button
             onClick={handleEnter}
+            autoFocus
             style={{
               flex: '1 1 180px', maxWidth: '220px',
-              padding: '1rem 1.5rem', borderRadius: '14px',
+              padding: '1rem 1.5rem', borderRadius: '2px',
               fontWeight: 800, fontSize: '0.98rem', color: '#fff',
-              background: 'linear-gradient(135deg, #ff3d3d, #cc2200)',
-              border: 'none', cursor: 'pointer',
-              boxShadow: '0 8px 24px rgba(255,61,61,0.35)',
+              background: '#ff3d3d', border: '1px solid #ff3d3d', cursor: 'pointer',
             }}
           >
             Yes, I am 18+ -- Enter
@@ -106,11 +80,9 @@ export default function AgeGate() {
             onClick={handleExit}
             style={{
               flex: '1 1 180px', maxWidth: '220px',
-              padding: '1rem 1.5rem', borderRadius: '14px',
-              fontWeight: 700, fontSize: '0.98rem', color: '#999',
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.12)',
-              cursor: 'pointer',
+              padding: '1rem 1.5rem', borderRadius: '2px',
+              fontWeight: 700, fontSize: '0.98rem', color: '#bdbdbd',
+              background: 'transparent', border: '1px solid #3a3a3a', cursor: 'pointer',
             }}
           >
             No, Take Me Away
@@ -118,15 +90,14 @@ export default function AgeGate() {
         </div>
 
         <p style={{
-          fontSize: '0.7rem', lineHeight: 1.7, color: '#444',
+          fontSize: '0.72rem', lineHeight: 1.7, color: '#7d7d7d',
           marginTop: '2rem', paddingTop: '1.4rem',
-          borderTop: '1px solid rgba(255,255,255,0.06)',
+          borderTop: '1px solid #262626',
         }}>
           By entering you confirm you are 18+ and accept our Terms of Service.
           All content on this site is consensual and legal. For any content
           concerns or removal requests -- we respond within 24 hours.
           This site is operated with integrity
-          
         </p>
       </div>
     </div>
