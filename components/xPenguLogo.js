@@ -48,7 +48,7 @@ function Mark({ k, size, glow = false, follow = false }) {
   return (
     <svg ref={svgRef} width={(size * 264) / 380} height={size} viewBox="118 14 264 380" fill="none"
       xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
-      style={glow ? { filter: 'drop-shadow(0 8px 28px rgba(255,61,61,0.45))' } : undefined}>
+>
       <defs>
         <linearGradient id={`body-${k}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#303030" />
