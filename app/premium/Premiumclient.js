@@ -83,7 +83,7 @@ const FEATURES = [
     label: 'Support the curation',
     free: false,
     premium: true,
-    description: 'You directly fund the only human-curated adult platform on the internet.',
+    description: 'You directly fund a human-curated adult platform on the internet.',
   },
 ]
 
@@ -153,7 +153,7 @@ function FAQItem({ q, a }) {
     <div
       style={{
         border: '1px solid rgba(255,255,255,0.07)',
-        borderRadius: '14px',
+        borderRadius: '2px',
         overflow: 'hidden',
         transition: 'border-color 0.2s',
         borderColor: open ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.07)',
@@ -249,10 +249,10 @@ function WaitlistForm({ supabase }) {
       padding: '1.5rem',
       background: 'rgba(27,175,122,0.08)',
       border: '1px solid rgba(27,175,122,0.25)',
-      borderRadius: '16px',
+      borderRadius: '2px',
     }}>
       <div style={{
-        width: 48, height: 48, borderRadius: '50%',
+        width: 48, height: 48, borderRadius: '2px',
         background: 'rgba(27,175,122,0.15)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         margin: '0 auto 0.75rem',
@@ -276,7 +276,7 @@ function WaitlistForm({ supabase }) {
       padding: '1.25rem',
       background: 'rgba(255,149,0,0.08)',
       border: '1px solid rgba(255,149,0,0.2)',
-      borderRadius: '16px',
+      borderRadius: '2px',
     }}>
       <p style={{ fontSize: '0.95rem', fontWeight: 700, color: '#ff9500', marginBottom: '4px' }}>
         Already on the list.
@@ -304,7 +304,7 @@ function WaitlistForm({ supabase }) {
             padding: '13px 16px',
             background: 'var(--surface2)',
             border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '12px',
+            borderRadius: '2px',
             color: 'var(--text)',
             fontSize: '0.9rem',
             outline: 'none',
@@ -315,9 +315,9 @@ function WaitlistForm({ supabase }) {
           disabled={status === 'loading' || !email.trim() || !token}
           style={{
             padding: '13px 24px',
-            background: 'linear-gradient(135deg, #f5c518, #ff9500)',
+            background: '#f5c518',
             color: '#000',
-            border: 'none', borderRadius: '12px',
+            border: 'none', borderRadius: '2px',
             fontSize: '0.9rem', fontWeight: 800,
             cursor: status === 'loading' ? 'not-allowed' : 'pointer',
             opacity: status === 'loading' ? 0.7 : 1,
@@ -366,7 +366,7 @@ export default function PremiumPage() {
           top: '50%', left: '50%',
           transform: 'translate(-50%, -60%)',
           width: '600px', height: '400px',
-          background: 'radial-gradient(ellipse, rgba(245,197,24,0.08) 0%, transparent 70%)',
+          background: 'none',
           pointerEvents: 'none',
         }} />
 
@@ -375,14 +375,14 @@ export default function PremiumPage() {
           display: 'inline-flex', alignItems: 'center', gap: '7px',
           background: 'rgba(245,197,24,0.1)',
           border: '1px solid rgba(245,197,24,0.25)',
-          borderRadius: '999px',
+          borderRadius: '2px',
           padding: '6px 16px',
           marginBottom: '1.5rem',
         }}>
           <div style={{
-            width: 7, height: 7, borderRadius: '50%',
+            width: 7, height: 7, borderRadius: '2px',
             background: '#f5c518',
-            boxShadow: '0 0 8px #f5c518',
+            boxShadow: 'none',
             animation: 'pulse 2s infinite',
           }} />
           <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#f5c518', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
@@ -402,7 +402,7 @@ export default function PremiumPage() {
         }}>
           The internet has{' '}
           <span style={{
-            background: 'linear-gradient(135deg, #f5c518, #ff9500)',
+            background: '#f5c518',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
           }}>
@@ -466,7 +466,7 @@ export default function PremiumPage() {
                 fontSize: '2.5rem', fontWeight: 900,
                 color: 'var(--text)', letterSpacing: '-0.03em',
                 lineHeight: 1,
-                background: 'linear-gradient(135deg, #f5c518, #ff9500)',
+                background: '#f5c518',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}>
@@ -490,7 +490,7 @@ export default function PremiumPage() {
           }}>
             Free is fine.{' '}
             <span style={{
-              background: 'linear-gradient(135deg, #f5c518, #ff9500)',
+              background: '#f5c518',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
@@ -506,7 +506,7 @@ export default function PremiumPage() {
         <div style={{
           background: 'var(--surface)',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '20px',
+          borderRadius: '2px',
           overflow: 'hidden',
         }}>
           {/* Header */}
@@ -524,13 +524,13 @@ export default function PremiumPage() {
             </div>
             <div style={{
               textAlign: 'center',
-              background: 'linear-gradient(135deg, rgba(245,197,24,0.15), rgba(255,149,0,0.15))',
-              borderRadius: '10px',
+              background: 'rgba(245,197,24,0.15)',
+              borderRadius: '2px',
               padding: '6px 0',
             }}>
               <span style={{
                 fontSize: '0.78rem', fontWeight: 800,
-                background: 'linear-gradient(135deg, #f5c518, #ff9500)',
+                background: '#f5c518',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 textTransform: 'uppercase', letterSpacing: '0.08em',
@@ -597,24 +597,24 @@ export default function PremiumPage() {
         <div style={{
           background: 'var(--surface)',
           border: '1px solid rgba(245,197,24,0.2)',
-          borderRadius: '24px',
+          borderRadius: '2px',
           padding: '2.5rem',
           position: 'relative',
           overflow: 'hidden',
-          boxShadow: '0 0 80px rgba(245,197,24,0.06)',
+          boxShadow: 'none',
         }}>
           {/* Background glow */}
           <div style={{
             position: 'absolute', top: 0, right: 0,
             width: '200px', height: '200px',
-            background: 'radial-gradient(circle, rgba(245,197,24,0.08) 0%, transparent 70%)',
+            background: 'none',
             pointerEvents: 'none',
           }} />
 
           {/* Crown icon */}
           <div style={{
-            width: 56, height: 56, borderRadius: '16px',
-            background: 'linear-gradient(135deg, rgba(245,197,24,0.2), rgba(255,149,0,0.2))',
+            width: 56, height: 56, borderRadius: '2px',
+            background: 'rgba(245,197,24,0.2)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             marginBottom: '1.25rem',
           }}>
@@ -642,7 +642,7 @@ export default function PremiumPage() {
             {['No ads, ever', 'Premium-only content', '4K streaming', 'Unlimited saves', 'Early access drops'].map(item => (
               <div key={item} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{
-                  width: 20, height: 20, borderRadius: '50%',
+                  width: 20, height: 20, borderRadius: '2px',
                   background: 'rgba(27,175,122,0.15)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   flexShrink: 0,
@@ -679,7 +679,7 @@ export default function PremiumPage() {
             <div key={i} style={{
               background: 'var(--surface)',
               border: '1px solid rgba(255,255,255,0.06)',
-              borderRadius: '14px',
+              borderRadius: '2px',
               padding: '1.1rem 1.4rem',
               fontSize: '0.9rem',
               color: 'var(--text2)',
@@ -716,7 +716,7 @@ export default function PremiumPage() {
         <div style={{
           background: 'var(--surface)',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '24px',
+          borderRadius: '2px',
           padding: '3rem 2rem',
         }}>
           <h2 style={{
