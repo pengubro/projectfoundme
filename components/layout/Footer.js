@@ -37,12 +37,12 @@ export default function Footer() {
               fontSize: '0.82rem', color: 'var(--text2)',
               lineHeight: 1.7, marginBottom: '1rem', maxWidth: '240px',
             }}>
-              The only human-curated adult platform. Every video hand-picked. No algorithm. No filler.
+              A human-curated adult platform. Every video hand-picked. No algorithm. No filler.
             </p>
             {/* Support button */}
             <Link href="/donate" style={{
               display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '8px 16px', borderRadius: '999px',
+              padding: '8px 16px', borderRadius: '2px',
               background: 'rgba(255,61,61,0.08)',
               border: '1px solid rgba(255,61,61,0.2)',
               color: '#ff6b6b', fontSize: '0.78rem', fontWeight: 700,
@@ -147,7 +147,7 @@ export default function Footer() {
         <div style={{
           background: 'rgba(255,61,61,0.05)',
           border: '1px solid rgba(255,61,61,0.12)',
-          borderRadius: '12px',
+          borderRadius: '2px',
           padding: '12px 16px',
           marginBottom: '2rem',
           display: 'flex', alignItems: 'flex-start', gap: '10px',
