@@ -72,7 +72,7 @@ export default function LoginPage() {
             fontSize: '1.4rem', fontWeight: 800, color: 'var(--text)',
             marginBottom: '1.5rem', letterSpacing: '-0.02em',
           }}>
-            Sign in
+            Welcome back.
           </h1>
 
           {error && (
