@@ -41,14 +41,14 @@ export default function ResetPasswordPage() {
       <div style={{
         position: 'fixed', top: '20%', left: '50%', transform: 'translateX(-50%)',
         width: '600px', height: '400px', pointerEvents: 'none',
-        background: 'radial-gradient(ellipse, rgba(255,61,61,0.07) 0%, transparent 70%)',
+        background: 'none',
         filter: 'blur(40px)',
       }} />
 
       <div style={{ width: '100%', maxWidth: '420px', position: 'relative' }}>
         <div style={{
           background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '20px', padding: '2rem', boxShadow: '0 40px 80px rgba(0,0,0,0.4)',
+          borderRadius: '2px', padding: '2rem', boxShadow: 'none',
         }}>
           <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text)', marginBottom: '1.5rem', letterSpacing: '-0.02em' }}>
             Set a new password
@@ -57,7 +57,7 @@ export default function ResetPasswordPage() {
           {error && (
             <div style={{
               background: 'rgba(255,61,61,0.1)', border: '1px solid rgba(255,61,61,0.3)',
-              borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1.25rem',
+              borderRadius: '2px', padding: '0.75rem 1rem', marginBottom: '1.25rem',
               color: '#ff6b6b', fontSize: '0.875rem', fontWeight: 500,
             }}>
               {error}
@@ -72,7 +72,7 @@ export default function ResetPasswordPage() {
                 placeholder="New password (8+ characters)"
                 style={{
                   width: '100%', padding: '0.75rem 3rem 0.75rem 1rem', background: 'var(--surface2)',
-                  border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)', borderRadius: '2px',
                   color: 'var(--text)', fontSize: '0.95rem', outline: 'none',
                 }}
                 onFocus={e => e.target.style.borderColor = 'rgba(255,61,61,0.5)'}
@@ -95,10 +95,10 @@ export default function ResetPasswordPage() {
               type="submit" disabled={loading}
               style={{
                 width: '100%', padding: '0.875rem',
-                background: loading ? 'rgba(255,61,61,0.5)' : 'linear-gradient(135deg, #ff3d3d, #cc2200)',
-                border: 'none', borderRadius: '12px', color: '#fff', fontSize: '0.95rem', fontWeight: 800,
+                background: loading ? 'rgba(255,61,61,0.5)' : '#ff3d3d',
+                border: 'none', borderRadius: '2px', color: '#fff', fontSize: '0.95rem', fontWeight: 800,
                 cursor: loading ? 'not-allowed' : 'pointer',
-                boxShadow: loading ? 'none' : '0 8px 24px rgba(255,61,61,0.3)',
+                boxShadow: 'none',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
               }}
             >
