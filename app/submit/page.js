@@ -315,7 +315,7 @@ export default function SubmitPage() {
       }}>
         <div style={{ textAlign: 'center', maxWidth: '480px' }}>
           <div style={{
-            width: '80px', height: '80px', borderRadius: '50%',
+            width: '80px', height: '80px', borderRadius: '2px',
             background: 'rgba(27,175,122,0.12)',
             border: '2px solid rgba(27,175,122,0.4)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -342,7 +342,7 @@ export default function SubmitPage() {
             <button
               onClick={() => { setStep('form'); setVideoFile(null); setThumbFile(null); setTitle(''); setDescription(''); setCategoryId(''); setVideoPreview(null); setThumbPreview(null) }}
               style={{
-                padding: '0.875rem 1.5rem', borderRadius: '12px',
+                padding: '0.875rem 1.5rem', borderRadius: '2px',
                 background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.08)',
                 color: 'var(--text)', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem',
               }}
@@ -352,11 +352,11 @@ export default function SubmitPage() {
             <button
               onClick={() => router.push('/')}
               style={{
-                padding: '0.875rem 1.5rem', borderRadius: '12px',
-                background: 'linear-gradient(135deg, #ff3d3d, #cc2200)',
+                padding: '0.875rem 1.5rem', borderRadius: '2px',
+                background: '#ff3d3d',
                 border: 'none', color: '#fff', fontWeight: 700,
                 cursor: 'pointer', fontSize: '0.9rem',
-                boxShadow: '0 8px 24px rgba(255,61,61,0.3)',
+                boxShadow: 'none',
               }}
             >
               Back to Home
@@ -398,7 +398,7 @@ export default function SubmitPage() {
         {/* Uploading state */}
         {step === 'uploading' && (
           <div style={{
-            padding: '3rem', borderRadius: '20px',
+            padding: '3rem', borderRadius: '2px',
             background: 'var(--surface)',
             border: '1px solid rgba(255,255,255,0.06)',
             textAlign: 'center', marginBottom: '2rem',
@@ -413,12 +413,12 @@ export default function SubmitPage() {
               </div>
               <div style={{
                 height: '6px', background: 'var(--surface2)',
-                borderRadius: '99px', overflow: 'hidden',
+                borderRadius: '2px', overflow: 'hidden',
               }}>
                 <div style={{
                   height: '100%', width: `${uploadProgress}%`,
-                  background: 'linear-gradient(90deg, #ff3d3d, #ff9500)',
-                  borderRadius: '99px',
+                  background: '#ff3d3d',
+                  borderRadius: '2px',
                   transition: 'width 0.4s ease',
                 }} />
               </div>
@@ -436,7 +436,7 @@ export default function SubmitPage() {
         {(step === 'error' || error) && (
           <div style={{
             display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
-            padding: '1rem 1.25rem', borderRadius: '12px', marginBottom: '1.5rem',
+            padding: '1rem 1.25rem', borderRadius: '2px', marginBottom: '1.5rem',
             background: 'rgba(255,61,61,0.08)',
             border: '1px solid rgba(255,61,61,0.25)',
           }}>
@@ -471,7 +471,7 @@ export default function SubmitPage() {
                 onDrop={handleDrop}
                 style={{
                   border: `2px dashed ${dragOver ? 'var(--accent)' : 'rgba(255,255,255,0.12)'}`,
-                  borderRadius: '16px',
+                  borderRadius: '2px',
                   padding: '3rem 2rem',
                   textAlign: 'center',
                   cursor: 'pointer',
@@ -491,7 +491,7 @@ export default function SubmitPage() {
               </div>
             ) : (
               <div style={{
-                padding: '1rem 1.25rem', borderRadius: '12px',
+                padding: '1rem 1.25rem', borderRadius: '2px',
                 background: 'var(--surface)',
                 border: '1px solid rgba(27,175,122,0.3)',
                 display: 'flex', alignItems: 'center', gap: '0.75rem',
@@ -538,7 +538,7 @@ export default function SubmitPage() {
               {thumbPreview && (
                 <div style={{
                   width: '160px', flexShrink: 0, aspectRatio: '16/9',
-                  borderRadius: '10px', overflow: 'hidden',
+                  borderRadius: '2px', overflow: 'hidden',
                   border: '1px solid rgba(255,255,255,0.08)',
                 }}>
                   <img src={thumbPreview} alt="thumbnail"
@@ -549,7 +549,7 @@ export default function SubmitPage() {
                 type="button"
                 onClick={() => thumbInputRef.current?.click()}
                 style={{
-                  flex: 1, padding: '0.875rem', borderRadius: '12px',
+                  flex: 1, padding: '0.875rem', borderRadius: '2px',
                   border: '1px dashed rgba(255,255,255,0.12)',
                   background: 'var(--surface)', cursor: 'pointer',
                   color: 'var(--text2)', fontSize: '0.875rem', fontWeight: 600,
@@ -585,7 +585,7 @@ export default function SubmitPage() {
               type="button"
               onClick={() => extraInputRef.current?.click()}
               style={{
-                width: '100%', padding: '0.875rem', borderRadius: '12px',
+                width: '100%', padding: '0.875rem', borderRadius: '2px',
                 border: '1px dashed rgba(255,255,255,0.12)',
                 background: 'var(--surface)', cursor: 'pointer',
                 color: 'var(--text2)', fontSize: '0.875rem', fontWeight: 600,
@@ -633,7 +633,7 @@ export default function SubmitPage() {
                 width: '100%', padding: '0.875rem 1rem',
                 background: 'var(--surface)',
                 border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '12px', color: 'var(--text)',
+                borderRadius: '2px', color: 'var(--text)',
                 fontSize: '0.95rem', outline: 'none',
                 transition: 'border-color 0.2s',
               }}
@@ -664,7 +664,7 @@ export default function SubmitPage() {
                 width: '100%', padding: '0.875rem 1rem',
                 background: 'var(--surface)',
                 border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '12px', color: 'var(--text)',
+                borderRadius: '2px', color: 'var(--text)',
                 fontSize: '0.95rem', outline: 'none', resize: 'vertical',
                 fontFamily: 'inherit', transition: 'border-color 0.2s',
               }}
@@ -690,7 +690,7 @@ export default function SubmitPage() {
                 width: '100%', padding: '0.875rem 1rem',
                 background: 'var(--surface)',
                 border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '12px', color: categoryId ? 'var(--text)' : 'var(--text2)',
+                borderRadius: '2px', color: categoryId ? 'var(--text)' : 'var(--text2)',
                 fontSize: '0.95rem', outline: 'none', cursor: 'pointer',
                 transition: 'border-color 0.2s',
               }}
@@ -747,7 +747,7 @@ export default function SubmitPage() {
                 style={{
                   width: '100%', padding: '0.875rem 1rem', resize: 'vertical',
                   background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.08)',
-                  borderRadius: '12px', color: 'var(--text)', fontSize: '0.95rem', outline: 'none',
+                  borderRadius: '2px', color: 'var(--text)', fontSize: '0.95rem', outline: 'none',
                 }}
               />
             </div>
@@ -755,7 +755,7 @@ export default function SubmitPage() {
 
           {/* Rules reminder */}
           <div style={{
-            padding: '1rem 1.25rem', borderRadius: '12px',
+            padding: '1rem 1.25rem', borderRadius: '2px',
             background: 'rgba(255,61,61,0.05)',
             border: '1px solid rgba(255,61,61,0.15)',
           }}>
@@ -789,11 +789,11 @@ export default function SubmitPage() {
             disabled={loading || step === 'uploading'}
             style={{
               width: '100%', padding: '1rem',
-              background: loading ? 'rgba(255,61,61,0.4)' : 'linear-gradient(135deg, #ff3d3d, #cc2200)',
-              border: 'none', borderRadius: '14px',
+              background: loading ? 'rgba(255,61,61,0.4)' : '#ff3d3d',
+              border: 'none', borderRadius: '2px',
               color: '#fff', fontSize: '1rem', fontWeight: 800,
               cursor: loading ? 'not-allowed' : 'pointer',
-              boxShadow: loading ? 'none' : '0 8px 28px rgba(255,61,61,0.3)',
+              boxShadow: 'none',
               transition: 'all 0.2s',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
             }}
