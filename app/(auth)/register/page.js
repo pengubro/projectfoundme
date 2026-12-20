@@ -116,7 +116,7 @@ export default function RegisterPage() {
           </h2>
           <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginBottom: '2rem' }}>
             We sent a confirmation link to <strong style={{ color: 'var(--text)' }}>{email}</strong>.
-            Click it to activate your account and join the top 1%.
+            Click it and you're in.
           </p>
           <Link href="/login" style={{
             display: 'inline-block', padding: '0.875rem 2rem',
@@ -152,7 +152,7 @@ export default function RegisterPage() {
 
             
           <p style={{ color: 'var(--text2)', fontSize: '0.875rem', marginTop: '0.5rem' }}>
-            Join the community and enjoy the top 1% of adult content for free.
+            Free account. Save videos for later, join the comments, and get picks that fit your taste.
           </p>
     
 
