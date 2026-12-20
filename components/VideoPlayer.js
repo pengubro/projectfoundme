@@ -145,7 +145,7 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, onPro
           style={{
             background: 'var(--surface2)',
             border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: '8px',
+            borderRadius: '2px',
             padding: '0.4rem 0.85rem',
             color: 'var(--text2)',
             fontSize: '0.75rem',
@@ -182,7 +182,7 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, onPro
           borderRadius: theater ? '0' : '16px',
           overflow: 'hidden',
           background: '#000',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
+          boxShadow: 'none',
           transition: 'border-radius 0.3s ease',
         }}
       >
@@ -208,7 +208,7 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, onPro
           --plyr-video-controls-background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.85));
           --plyr-control-radius: 8px;
           --plyr-font-family: 'Inter', sans-serif;
-          border-radius: inherit;
+          border-radius: 2px;
         }
 
         /* Keep tall or square videos inside the screen instead of running off it */
@@ -235,7 +235,7 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, onPro
         .xpengu-player .plyr__play-large {
           background: rgba(255,61,61,0.9);
           border: 3px solid rgba(255,255,255,0.3);
-          border-radius: 50%;
+          border-radius: 2px;
           width: 72px;
           height: 72px;
           backdrop-filter: blur(8px);
