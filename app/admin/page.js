@@ -44,7 +44,7 @@ const FEEDBACK_TYPES = {
 const Badge = ({ children, color = '#888', bg = 'rgba(136,136,136,0.15)' }) => (
   <span style={{
     display: 'inline-flex', alignItems: 'center',
-    padding: '2px 10px', borderRadius: '20px',
+    padding: '2px 10px', borderRadius: '2px',
     fontSize: '0.7rem', fontWeight: 700,
     textTransform: 'uppercase', letterSpacing: '0.08em',
     color, background: bg, border: `1px solid ${color}33`,
@@ -68,7 +68,7 @@ const Btn = ({ onClick, children, variant = 'default', small, disabled }) => {
       style={{
         ...styles[variant],
         padding: small ? '5px 12px' : '8px 16px',
-        borderRadius: '8px',
+        borderRadius: '2px',
         fontSize: small ? '0.75rem' : '0.825rem',
         fontWeight: 700,
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -87,7 +87,7 @@ const Card = ({ children, style }) => (
   <div style={{
     background: 'var(--surface)',
     border: '1px solid rgba(255,255,255,0.06)',
-    borderRadius: '16px',
+    borderRadius: '2px',
     padding: '1.5rem',
     ...style,
   }}>
@@ -110,7 +110,7 @@ function LoadError({ msg }) {
   return (
     <div style={{
       background: 'rgba(255,61,61,0.1)', border: '1px solid rgba(255,61,61,0.3)',
-      borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1rem',
+      borderRadius: '2px', padding: '0.75rem 1rem', marginBottom: '1rem',
       color: '#ff6b6b', fontSize: '0.85rem', fontWeight: 500,
     }}>
       {msg}
@@ -143,7 +143,7 @@ function Dashboard({ stats, loading }) {
             <Card key={s.label} style={{ padding: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.75rem' }}>
                 <div style={{
-                  width: 36, height: 36, borderRadius: '10px',
+                  width: 36, height: 36, borderRadius: '2px',
                   background: `${s.color}18`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: s.color,
@@ -352,7 +352,7 @@ function VideoQueue({ supabase }) {
       {loadError && (
         <div style={{
           background: 'rgba(255,61,61,0.1)', border: '1px solid rgba(255,61,61,0.3)',
-          borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1rem',
+          borderRadius: '2px', padding: '0.75rem 1rem', marginBottom: '1rem',
           color: '#ff6b6b', fontSize: '0.85rem', fontWeight: 500,
         }}>
           {loadError}
@@ -383,7 +383,7 @@ function VideoQueue({ supabase }) {
                   style={{ marginTop: '4px', accentColor: 'var(--accent)', cursor: 'pointer' }}
                 />
                 <div style={{
-                  width: 100, height: 60, borderRadius: '8px', flexShrink: 0,
+                  width: 100, height: 60, borderRadius: '2px', flexShrink: 0,
                   background: 'var(--surface2)', overflow: 'hidden', position: 'relative',
                 }}>
                   {v.thumbnail_url
@@ -396,7 +396,7 @@ function VideoQueue({ supabase }) {
                     <span style={{
                       position: 'absolute', bottom: 3, right: 3,
                       background: 'rgba(0,0,0,0.85)', color: '#fff',
-                      fontSize: '0.65rem', fontWeight: 700, padding: '1px 4px', borderRadius: '3px',
+                      fontSize: '0.65rem', fontWeight: 700, padding: '1px 4px', borderRadius: '2px',
                     }}>
                       {fmtDuration(v.duration_seconds)}
                     </span>
@@ -450,10 +450,10 @@ function VideoQueue({ supabase }) {
           padding: '1rem',
         }}>
           <div style={{
-            background: 'var(--surface)', borderRadius: '20px',
+            background: 'var(--surface)', borderRadius: '2px',
             border: '1px solid rgba(255,255,255,0.1)',
             padding: '2rem', width: '100%', maxWidth: '500px',
-            boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
+            boxShadow: 'none',
           }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text)', marginBottom: '0.4rem' }}>
               Approve Video
@@ -466,7 +466,7 @@ function VideoQueue({ supabase }) {
             {/* Video title preview */}
             <div style={{
               background: 'var(--surface2)',
-              borderRadius: '10px',
+              borderRadius: '2px',
               padding: '10px 14px',
               marginBottom: '1.5rem',
               fontSize: '0.85rem',
@@ -536,7 +536,7 @@ function VideoQueue({ supabase }) {
                   width: '100%', padding: '0.75rem 1rem',
                   background: 'var(--surface2)',
                   border: '1px solid rgba(255,255,255,0.08)',
-                  borderRadius: '10px', color: 'var(--text)',
+                  borderRadius: '2px', color: 'var(--text)',
                   fontSize: '0.875rem', resize: 'vertical',
                   outline: 'none', fontFamily: 'inherit',
                   boxSizing: 'border-box',
@@ -566,10 +566,10 @@ function VideoQueue({ supabase }) {
           padding: '1rem',
         }}>
           <div style={{
-            background: 'var(--surface)', borderRadius: '16px',
+            background: 'var(--surface)', borderRadius: '2px',
             border: '1px solid rgba(255,255,255,0.1)',
             padding: '1.75rem', width: '100%', maxWidth: '440px',
-            boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
+            boxShadow: 'none',
           }}>
             <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text)', marginBottom: '1rem' }}>
               Reject Video
@@ -586,7 +586,7 @@ function VideoQueue({ supabase }) {
                 width: '100%', padding: '0.75rem 1rem',
                 background: 'var(--surface2)',
                 border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '10px', color: 'var(--text)',
+                borderRadius: '2px', color: 'var(--text)',
                 fontSize: '0.875rem', resize: 'vertical',
                 outline: 'none', fontFamily: 'inherit',
                 marginBottom: '1rem', boxSizing: 'border-box',
@@ -754,7 +754,7 @@ function UsersPanel({ supabase }) {
             onChange={e => setSearch(e.target.value)}
             placeholder="Search username..."
             style={{
-              padding: '7px 12px', borderRadius: '8px',
+              padding: '7px 12px', borderRadius: '2px',
               background: 'var(--surface2)',
               border: '1px solid rgba(255,255,255,0.08)',
               color: 'var(--text)', fontSize: '0.825rem', outline: 'none',
@@ -792,7 +792,7 @@ function UsersPanel({ supabase }) {
                   <td style={{ padding: '0.75rem 1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{
-                        width: 28, height: 28, borderRadius: '50%',
+                        width: 28, height: 28, borderRadius: '2px',
                         background: `hsl(${u.username?.charCodeAt(0) * 13 % 360}, 60%, 35%)`,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: '0.7rem', fontWeight: 700, color: '#fff', flexShrink: 0,
@@ -993,7 +993,7 @@ function FeedbackPanel({ supabase }) {
               marginLeft: '8px',
               background: 'var(--accent)', color: '#fff',
               fontSize: '0.65rem', fontWeight: 800,
-              padding: '2px 7px', borderRadius: '20px',
+              padding: '2px 7px', borderRadius: '2px',
               verticalAlign: 'middle',
             }}>
               {unreadCount} new
@@ -1010,7 +1010,7 @@ function FeedbackPanel({ supabase }) {
             key={f.id}
             onClick={() => setFilter(f.id)}
             style={{
-              padding: '5px 14px', borderRadius: '999px', border: '1px solid',
+              padding: '5px 14px', borderRadius: '2px', border: '1px solid',
               borderColor: filter === f.id ? 'var(--accent)' : 'rgba(255,255,255,0.1)',
               background: filter === f.id ? 'var(--accent)' : 'transparent',
               color: filter === f.id ? '#fff' : 'var(--text2)',
@@ -1142,7 +1142,7 @@ export default function AdminPage() {
               <span style={{
                 background: 'var(--accent)', color: '#fff',
                 fontSize: '0.7rem', fontWeight: 800,
-                padding: '2px 8px', borderRadius: '20px',
+                padding: '2px 8px', borderRadius: '2px',
               }}>
                 {stats.pending_submissions} pending
               </span>
@@ -1157,7 +1157,7 @@ export default function AdminPage() {
                 onClick={() => setTab(t.id)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: '6px',
-                  padding: '7px 14px', borderRadius: '8px', border: 'none',
+                  padding: '7px 14px', borderRadius: '2px', border: 'none',
                   cursor: 'pointer', fontSize: '0.825rem', fontWeight: 600,
                   background: tab === t.id ? 'var(--accent)' : 'transparent',
                   color: tab === t.id ? '#fff' : 'var(--text2)',
@@ -1172,7 +1172,7 @@ export default function AdminPage() {
                   <span style={{
                     background: '#ff9500', color: '#000',
                     fontSize: '0.65rem', fontWeight: 800,
-                    padding: '1px 6px', borderRadius: '20px', marginLeft: '2px',
+                    padding: '1px 6px', borderRadius: '2px', marginLeft: '2px',
                   }}>
                     {stats.pending_submissions}
                   </span>
@@ -1181,7 +1181,7 @@ export default function AdminPage() {
                   <span style={{
                     background: '#ff3d3d', color: '#fff',
                     fontSize: '0.65rem', fontWeight: 800,
-                    padding: '1px 6px', borderRadius: '20px', marginLeft: '2px',
+                    padding: '1px 6px', borderRadius: '2px', marginLeft: '2px',
                   }}>
                     {stats.open_reports}
                   </span>
@@ -1190,7 +1190,7 @@ export default function AdminPage() {
                   <span style={{
                     background: '#2a78d6', color: '#fff',
                     fontSize: '0.65rem', fontWeight: 800,
-                    padding: '1px 6px', borderRadius: '20px', marginLeft: '2px',
+                    padding: '1px 6px', borderRadius: '2px', marginLeft: '2px',
                   }}>
                     {unreadFeedback}
                   </span>
