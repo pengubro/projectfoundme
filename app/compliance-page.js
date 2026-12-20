@@ -10,7 +10,7 @@ export const metadata = {
 const box = {
   background: 'var(--surface)',
   border: '1px solid rgba(255,255,255,0.06)',
-  borderRadius: '16px',
+  borderRadius: '2px',
   padding: '1.5rem 1.6rem',
   marginBottom: '1.1rem',
 }
