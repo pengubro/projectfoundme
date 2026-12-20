@@ -1,53 +1,56 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind v4: theme + utilities only (no preflight, so the existing inline styles stay as designed) */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 
 :root {
   --background: #0a0a0a;
-  --surface: #141414;
-  --surface2: #1e1e1e;
+  --surface: #131313;
+  --surface2: #1f1f1f;
   --accent: #ff3d3d;
   --accent2: #ff6b6b;
-  --text: #ffffff;
-  --text2: #a0a0a0;
+  --text: #f4f4f2;
+  --text2: #9d9d9a;
   --premium: #f5c518;
   --premium2: #ffd700;
 }
 
 [data-theme='light'] {
-  --background: #f5f5f5;
+  --background: #f4f3f0;
   --surface: #ffffff;
-  --surface2: #ebebeb;
-  --accent: #ff3d3d;
+  --surface2: #e4e2dd;
+  --accent: #e32d2d;
   --accent2: #ff6b6b;
   --text: #0a0a0a;
-  --text2: #555555;
-  --premium: #f5c518;
-  --premium2: #ffd700;
+  --text2: #55554f;
+  --premium: #b8860b;
+  --premium2: #d4a017;
 }
 
 [data-theme='dark'] {
   --background: #0a0a0a;
-  --surface: #141414;
-  --surface2: #1e1e1e;
+  --surface: #131313;
+  --surface2: #1f1f1f;
   --accent: #ff3d3d;
   --accent2: #ff6b6b;
-  --text: #ffffff;
-  --text2: #a0a0a0;
+  --text: #f4f4f2;
+  --text2: #9d9d9a;
   --premium: #f5c518;
   --premium2: #ffd700;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 body {
   background-color: var(--background);
   color: var(--text);
-  font-family: 'Inter', sans-serif;
+  font-family: system-ui, sans-serif;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -62,7 +65,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: var(--accent);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 ::selection {
@@ -85,7 +88,6 @@ body {
 :focus-visible {
   outline: 3px solid var(--premium);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 /* Touch screens: no sticky hover tilt, bigger tap targets for small controls */
@@ -101,4 +103,15 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Sharp icons: square line ends instead of the default round ones */
+svg.lucide {
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+
+/* Square form controls everywhere */
+input, select, textarea, button {
+  border-radius: 2px;
 }
