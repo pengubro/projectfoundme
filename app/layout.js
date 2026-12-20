@@ -1,11 +1,11 @@
-import { Inter } from 'next/font/google'
+import { Archivo } from 'next/font/google'
 import { ThemeProvider } from 'next-themes'
 import Navbar from '@/components/layout/Navbar'
 import AgeGate from '@/components/AgeGate'
 import Footer from '@/components/layout/Footer'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+const archivo = Archivo({ subsets: ['latin'], display: 'swap', fallback: ['system-ui', 'Arial', 'sans-serif'] })
 
 const BASE_URL = 'https://xpengu.com'
 
@@ -23,7 +23,7 @@ export const metadata = {
     default: 'xPengu | The Top 1% of Adult Videos, Human-Curated',
     template: '%s | xPengu',
   },
-  description: 'xPengu is the only human-curated adult content platform. We have the top 1% adult content for which you scroll through hours wasting time to find some real perfect videos, join the community to help each other and enjoy the content of your type for free.',
+  description: 'xPengu is a human-curated adult video site. A real person picks every video, and only the top 1% make it in. Free to watch.',
 
 
   keywords: [
@@ -49,7 +49,7 @@ export const metadata = {
     url: BASE_URL,
     siteName: 'xPengu',
     title: 'xPengu',
-    description: 'xPengu is the only human-curated adult content platform. We have the top 1% adult content for which you scroll through hours wasting time to find some real perfect videos, join the community to help each other and enjoy the content of your type for free.',
+    description: 'xPengu is a human-curated adult video site. A real person picks every video, and only the top 1% make it in. Free to watch.',
     images: [
       {
         url: `${BASE_URL}/og-image.jpg`,
@@ -64,7 +64,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'xPengu',
-    description: 'xPengu is the only human-curated adult content platform. We have the top 1% adult content for which you scroll through hours wasting time to find some real perfect videos, join the community to help each other and enjoy the content of your type for free.',
+    description: 'xPengu is a human-curated adult video site. A real person picks every video, and only the top 1% make it in. Free to watch.',
     images: [`${BASE_URL}/og-image.jpg`],
   },
 
@@ -145,7 +145,7 @@ export default function RootLayout({ children }) {
           }}
         />
       </head>
-      <body className={inter.className}>
+      <body className={archivo.className}>
         <ThemeProvider
           attribute="data-theme"
           defaultTheme="dark"
