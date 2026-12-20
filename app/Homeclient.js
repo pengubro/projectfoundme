@@ -92,26 +92,25 @@ function NudgeStrip({ seen }) {
   return (
     <div ref={ref} style={{
       margin: '2rem 0',
-      padding: '1rem 1.5rem',
-      borderRadius: '14px',
-      background: 'linear-gradient(135deg, rgba(255,61,61,0.08), rgba(245,197,24,0.05))',
-      border: '1px solid rgba(255,61,61,0.15)',
+      padding: '1rem 1.25rem',
+      borderRadius: '2px',
+      background: 'var(--surface)',
+      borderLeft: '3px solid var(--accent)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       flexWrap: 'wrap', gap: '0.75rem',
       opacity: visible ? 1 : 0,
-      transform: visible ? 'translateY(0)' : 'translateY(16px)',
-      transition: 'all 0.5s ease',
+      transition: 'opacity 0.4s ease',
     }}>
       <div>
-        <p style={{ fontSize: '0.875rem', fontWeight: 800, color: 'var(--text)', marginBottom: '2px' }}>
+        <p style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text)', marginBottom: '2px' }}>
           You've scrolled past {seen} videos.
         </p>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text2)' }}>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text2)' }}>
           Still with us? The good stuff is just below.
         </p>
       </div>
-      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-        <Flame size={12} /> Top rated below
+      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        Top rated below
       </span>
     </div>
   )
@@ -119,11 +118,11 @@ function NudgeStrip({ seen }) {
 
 // ── Filter config ──────────────────────────────────────────────────────────────
 const FILTERS = [
-  { label: 'All', icon: <Sparkles size={12} /> },
-  { label: 'Trending', icon: <TrendingUp size={12} /> },
-  { label: 'Most Viewed', icon: <Eye size={12} /> },
-  { label: 'New', icon: <Star size={12} /> },
-  { label: 'Premium', icon: <Crown size={12} /> },
+  { label: 'All' },
+  { label: 'Trending' },
+  { label: 'Most Viewed' },
+  { label: 'New' },
+  { label: 'Premium' },
 ]
 
 // ── Homepage ───────────────────────────────────────────────────────────────────
@@ -146,7 +145,7 @@ function TonightsPick() {
     // Keeps the space reserved so the page doesn't jump when the pick arrives
     return (
       <>
-        <div aria-hidden="true" className="tp-skel" style={{ marginBottom: '24px', borderRadius: '16px', background: 'var(--surface)' }} />
+        <div aria-hidden="true" className="tp-skel" style={{ marginBottom: '24px', borderRadius: '2px', background: 'var(--surface)' }} />
         <style>{`.tp-skel{ min-height: 190px; } @media (max-width: 760px){ .tp-skel{ min-height: 360px; } }`}</style>
       </>
     )
@@ -154,37 +153,36 @@ function TonightsPick() {
 
   return (
     <a href={`/video/${pick.id}`} className="tp-wrap" style={{
-      display: 'flex', gap: '0', marginBottom: '24px', borderRadius: '16px', overflow: 'hidden', maxHeight: '260px',
+      display: 'flex', gap: '0', marginBottom: '24px', borderRadius: '2px', overflow: 'hidden', maxHeight: '260px',
       textDecoration: 'none', color: 'inherit',
-      background: 'linear-gradient(135deg, rgba(245,197,24,0.10), rgba(255,61,61,0.08) 60%, var(--surface))',
-      border: '1px solid rgba(245,197,24,0.35)',
-      boxShadow: '0 12px 40px rgba(255,61,61,0.10)',
+      background: 'var(--surface)',
+      border: '1px solid var(--surface2)',
+      borderLeft: '3px solid #f5c518',
     }}>
       <div className="tp-thumb" style={{ position: 'relative', flex: '0 0 clamp(260px, 32%, 340px)', aspectRatio: '16 / 9', background: '#111' }}>
         {pick.thumbnail_url && (
           <img src={pick.thumbnail_url} alt="" loading="lazy" decoding="async"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         )}
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, transparent 60%, rgba(13,13,13,0.55))' }} />
         {pick.duration_seconds ? (
-          <span style={{ position: 'absolute', bottom: '10px', left: '10px', background: 'rgba(0,0,0,0.8)', color: '#fff', fontSize: '11px', fontWeight: 700, padding: '2px 7px', borderRadius: '5px' }}>
+          <span style={{ position: 'absolute', bottom: '10px', left: '10px', background: 'rgba(0,0,0,0.8)', color: '#fff', fontSize: '11px', fontWeight: 700, padding: '2px 7px', borderRadius: '2px' }}>
             {fmtDuration(pick.duration_seconds)}
           </span>
         ) : null}
       </div>
       <div style={{ flex: 1, padding: '18px 24px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px', minWidth: 0 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', alignSelf: 'flex-start', fontSize: '11px', fontWeight: 800, letterSpacing: '0.12em', color: '#f5c518' }}>
-          <Crown size={14} /> TONIGHT&rsquo;S PICK
+        <span style={{ alignSelf: 'flex-start', fontSize: '11px', fontWeight: 800, letterSpacing: '0.1em', color: '#f5c518' }}>
+          TONIGHT&rsquo;S PICK
         </span>
         <h2 style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.35rem)', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.02em', color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {pick.title}
         </h2>
         {pick.curation_note && (
-          <p style={{ fontSize: '0.85rem', lineHeight: 1.5, color: '#f5c518', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          <p style={{ fontSize: '0.88rem', lineHeight: 1.5, color: 'var(--text2)', fontStyle: 'italic', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             &ldquo;{pick.curation_note}&rdquo;
           </p>
         )}
-        <span style={{ alignSelf: 'flex-start', marginTop: '2px', background: 'linear-gradient(135deg, #ff3d3d, #cc2200)', color: '#fff', fontWeight: 800, fontSize: '0.8rem', padding: '8px 18px', borderRadius: '10px', boxShadow: '0 8px 24px rgba(255,61,61,0.3)' }}>
+        <span style={{ alignSelf: 'flex-start', marginTop: '2px', background: '#ff3d3d', color: '#fff', fontWeight: 800, fontSize: '0.8rem', padding: '9px 18px', borderRadius: '2px' }}>
           Press play
         </span>
       </div>
@@ -417,16 +415,13 @@ export default function Home() {
   return (
     <main style={{ background: 'var(--background)', minHeight: '100vh' }}>
       <style>{`
-        @keyframes pulseRing { 0%{transform:scale(1);opacity:1} 100%{transform:scale(1.05);opacity:0} }
-        @keyframes riseIn { from{transform:translateY(14px)} to{transform:translateY(0)} }
-        @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
-        @keyframes gradShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
-        @keyframes glowBreath { 0%,100%{opacity:0.5} 50%{opacity:1} }
-        @keyframes badgePop { from{opacity:0;transform:scale(0.85)} to{opacity:1;transform:scale(1)} }
-        @keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+        @keyframes riseIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
         @keyframes cursorBlink { 0%,100%{opacity:1} 50%{opacity:0} }
-        .filter-pill { transition: all 0.22s cubic-bezier(0.34,1.56,0.64,1) !important; }
-        .filter-pill:hover { transform: scale(1.07) !important; }
+        @keyframes pulse { 50%{opacity:0.5} }
+        .filter-pill { transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease !important; }
+        .hero-wrap { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+        .hero-silk { position: absolute; top: 0; right: 0; bottom: 0; width: 34%; }
+        @media(max-width:1000px){ .hero-silk{ display:none } .hero-wrap{ flex-direction: column; align-items: stretch; } .hero-stats{ flex-direction: row !important; flex-wrap: wrap } .hero-stats > div{ flex: 1 1 140px } }
         @media(min-width:1700px){.vgrid{grid-template-columns:repeat(6,1fr)!important}}
         @media(max-width:1200px){.vgrid{grid-template-columns:repeat(4,1fr)!important}}
         @media(max-width:900px){.vgrid{grid-template-columns:repeat(3,1fr)!important}}
@@ -436,129 +431,89 @@ export default function Home() {
       {/* ── HERO ─────────────────────────────────────────────────────────────── */}
       <section style={{
         position: 'relative', overflow: 'hidden',
-        background: 'linear-gradient(160deg,#090000 0%,#140000 45%,#080808 100%)',
-        borderBottom: '1px solid rgba(255,61,61,0.1)',
-        padding: '52px 24px 48px',
+        background: 'var(--background)',
+        borderBottom: '1px solid var(--surface2)',
       }}>
-        <SilkBackground opacity={0.6} />
-        {/* keeps the headline readable on the left, lets the silk glow on the right */}
-        <div aria-hidden="true" style={{
-          position: 'absolute', inset: 0, pointerEvents: 'none',
-          background: 'linear-gradient(90deg, rgba(9,0,0,0.94) 0%, rgba(9,0,0,0.62) 42%, rgba(9,0,0,0.12) 100%), linear-gradient(180deg, transparent 62%, #0d0d0d 100%)',
-        }} />
+        {/* the satin, kept to one hard-edged panel on the right */}
+        <div className="hero-silk" aria-hidden="true" style={{ background: '#1a0505' }}>
+          <SilkBackground opacity={0.9} />
+        </div>
 
-        <div style={{ position: 'absolute', top: '-100px', right: '15%', width: '600px', height: '400px', pointerEvents: 'none', background: 'radial-gradient(ellipse,rgba(255,61,61,0.07) 0%,transparent 70%)', animation: 'glowBreath 4s ease-in-out infinite' }} />
-        <div style={{ position: 'absolute', bottom: '-80px', left: '5%', width: '400px', height: '300px', pointerEvents: 'none', background: 'radial-gradient(ellipse,rgba(245,197,24,0.04) 0%,transparent 70%)', animation: 'glowBreath 6s ease-in-out infinite 2s' }} />
+        <div className="max-w-7xl mx-auto px-4" style={{ position: 'relative', zIndex: 2, paddingTop: '56px', paddingBottom: '52px' }}>
+          <div className="hero-wrap">
+            <div style={{ maxWidth: '780px' }}>
 
-        <div className="max-w-7xl mx-auto" style={{ position: 'relative', zIndex: 2 }}>
-
-          {/* Badge */}
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: '6px',
-            padding: '5px 16px', borderRadius: '20px', marginBottom: '24px',
-            background: 'rgba(255,61,61,0.08)', border: '1px solid rgba(255,61,61,0.2)',
-            color: 'var(--accent)', fontSize: '11px', fontWeight: 800,
-            textTransform: 'uppercase', letterSpacing: '0.12em',
-            animation: 'badgePop 0.5s ease both',
-          }}>
-            <Flame size={11} /> Top 1% Only
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '32px' }}>
-            <div style={{ maxWidth: '700px' }}>
-
-              {/* Line 1 */}
               <p style={{
-                fontSize: 'clamp(1rem,1.6vw,1.15rem)', fontWeight: 500, color: 'var(--text2)',
-                margin: '0 0 6px', lineHeight: 1.5,
-                animation: 'riseIn 0.6s ease 0.1s both',
+                fontSize: 'clamp(1rem,1.5vw,1.1rem)', fontWeight: 500, color: 'var(--text2)',
+                margin: '0 0 8px', lineHeight: 1.5,
+                animation: 'riseIn 0.5s ease 0.05s both',
               }}>
                 The perfect video you've been hunting for
               </p>
 
-              {/* Typewriter line */}
               <h1 style={{
-                fontSize: 'clamp(2.2rem,5vw,4rem)', fontWeight: 900, lineHeight: 1.05,
-                letterSpacing: '-0.03em', margin: '0 0 8px',
-                background: 'linear-gradient(90deg,#ff3d3d 0%,#ff9500 40%,#ff3d3d 100%)',
-                backgroundSize: '200% auto',
-                WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                animation: 'riseIn 0.6s ease 0.2s both',
+                fontSize: 'clamp(2rem,4.4vw,3.4rem)', fontWeight: 900, lineHeight: 1.05,
+                letterSpacing: '-0.035em', margin: '0 0 10px', color: 'var(--accent)',
+                animation: 'riseIn 0.5s ease 0.12s both',
                 display: 'grid',
               }}>
                 <span aria-hidden="true" style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{longestPhrase}</span>
                 <span style={{ gridArea: '1 / 1' }}>
-                {typewriterText}
-                <span style={{
-                  display: 'inline-block', width: '3px', height: '0.85em',
-                  background: '#ff3d3d', marginLeft: '3px', verticalAlign: 'middle',
-                  animation: 'cursorBlink 1s step-end infinite',
-                  WebkitTextFillColor: '#ff3d3d',
-                }} />
+                  {typewriterText}
+                  <span style={{
+                    display: 'inline-block', width: '4px', height: '0.8em',
+                    background: 'var(--accent)', marginLeft: '4px', verticalAlign: 'middle',
+                    animation: 'cursorBlink 1s step-end infinite',
+                  }} />
                 </span>
               </h1>
 
-              {/* Line 3 */}
               <h2 style={{
-                fontSize: 'clamp(1.4rem,3vw,2.4rem)', fontWeight: 900, lineHeight: 1.1,
-                letterSpacing: '-0.025em', margin: '0 0 4px', color: 'var(--text)',
-                animation: 'riseIn 0.6s ease 0.3s both',
+                fontSize: 'clamp(1.35rem,2.8vw,2.1rem)', fontWeight: 900, lineHeight: 1.12,
+                letterSpacing: '-0.03em', margin: '0 0 6px', color: 'var(--text)',
+                animation: 'riseIn 0.5s ease 0.2s both',
               }}>
-                Yeah, it's already on the first page on our site.{' '}
-                <span style={{ color: 'var(--text2)', fontWeight: 400, fontSize: '0.75em' }}>heheh</span>
+                Yeah, it's already on the first page of our site.{' '}
+                <span style={{ color: 'var(--text2)', fontWeight: 400, fontSize: '0.7em' }}>heheh</span>
               </h2>
 
-              {/* Line 4 */}
               <p style={{
-                fontSize: 'clamp(1.1rem,2vw,1.5rem)', fontWeight: 700, fontStyle: 'italic',
-                color: 'var(--text2)', margin: '0 0 20px',
-                animation: 'riseIn 0.6s ease 0.38s both',
+                fontSize: 'clamp(1.05rem,1.8vw,1.35rem)', fontWeight: 700, fontStyle: 'italic',
+                color: 'var(--text2)', margin: '0 0 22px',
+                animation: 'riseIn 0.5s ease 0.26s both',
               }}>
                 You're welcome.
               </p>
 
-              {/* Body */}
               <p style={{
-                fontSize: '13.5px', color: 'var(--text2)', lineHeight: 1.85,
-                maxWidth: '560px', margin: 0,
-                animation: 'riseIn 0.6s ease 0.48s both',
+                fontSize: '15px', color: 'var(--text2)', lineHeight: 1.75,
+                maxWidth: '540px', margin: 0,
+                animation: 'riseIn 0.5s ease 0.32s both',
               }}>
-                Every video on xPengu passed a brutal curation filter. Join the community
-                to help each other find the best content of your type for free and enjoy
-                the top 1% of adult content without wasting hours scrolling through low-quality content.
+                Every video on xPengu passed a strict human curation filter. Join the community,
+                help each other find the best content for your taste, and skip the hours of
+                scrolling through low-quality junk.
               </p>
             </div>
 
-            {/* Stat strip */}
-            <div style={{
-              display: 'flex', flexDirection: 'column', gap: '12px',
-              animation: 'riseIn 0.6s ease 0.25s both',
-              minWidth: '180px',
+            <div className="hero-stats" style={{
+              display: 'flex', flexDirection: 'column', gap: '10px',
+              minWidth: '230px', animation: 'riseIn 0.5s ease 0.2s both',
             }}>
               {[
-                { label: 'Videos in The Vault', val: totalCount > 0 ? String(totalCount) : '...', color: 'var(--text)', sub: 'handpicked, zero filler' },
-                { label: 'Passed curation', val: 'top 1%', color: 'var(--accent)', sub: 'of everything' },
-                { label: 'Your time saved', val: 'infinite', color: 'var(--premium)', sub: 'hours, at least' },
-              ].map(({ label, val, color, sub }) => (
+                { val: totalCount > 0 ? String(totalCount) : '...', label: 'videos in The Vault', sub: 'handpicked, zero filler' },
+                { val: 'Top 1%', label: 'passed curation', sub: 'of everything we watched' },
+                { val: 'Weekly', label: 'fresh picks', sub: 'new ones, every week' },
+              ].map(({ val, label, sub }) => (
                 <div key={label} style={{
-                  padding: '16px 20px', borderRadius: '12px',
-                  background: 'rgba(20,0,0,0.6)', backdropFilter: 'blur(16px)',
-                  border: '1px solid rgba(255,61,61,0.08)',
+                  padding: '14px 18px', borderRadius: '2px',
+                  background: 'var(--background)', border: '1px solid var(--surface2)',
                 }}>
-                  <div style={{ fontSize: '10px', color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '6px' }}>{label}</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 900, color, lineHeight: 1 }}>{val}</div>
-                  <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>{sub}</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--text)', lineHeight: 1, letterSpacing: '-0.02em' }}>{val}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)', marginTop: '6px' }}>{label}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: '2px' }}>{sub}</div>
                 </div>
               ))}
-              <div style={{
-                padding: '12px 20px', borderRadius: '12px',
-                background: 'rgba(20,0,0,0.6)', backdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255,61,61,0.08)',
-                display: 'flex', alignItems: 'center', gap: '7px',
-                fontSize: '11px', color: 'var(--accent)', fontWeight: 700,
-              }}>
-                <Zap size={12} fill="currentColor" /> Fresh picks every week
-              </div>
             </div>
           </div>
         </div>
@@ -571,71 +526,57 @@ export default function Home() {
 
         <PersonalRows supabase={supabase} />
 
-        {/* Sort filters */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '2px' }}>
+        {/* Sort tabs */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid var(--surface2)' }}>
+          <div style={{ display: 'flex', gap: '26px', overflowX: 'auto', scrollbarWidth: 'none' }}>
             {FILTERS.map(f => (
               <button key={f.label} className="filter-pill" onClick={() => setActive(f.label)} style={{
-                display: 'flex', alignItems: 'center', gap: '5px',
-                padding: '8px 18px', borderRadius: '20px',
-                fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer',
-                background: active === f.label ? 'linear-gradient(135deg,var(--accent),#cc2200)' : 'var(--surface)',
-                color: active === f.label ? 'white' : 'var(--text2)',
-                border: active === f.label ? 'none' : '1px solid var(--surface2)',
-                boxShadow: active === f.label ? '0 4px 18px rgba(255,61,61,0.38)' : 'none',
+                padding: '10px 0', fontSize: '14px', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer',
+                background: 'none', border: 'none', marginBottom: '-1px', borderRadius: 0,
+                color: active === f.label ? 'var(--text)' : 'var(--text2)',
+                borderBottom: active === f.label ? '2px solid var(--accent)' : '2px solid transparent',
               }}>
-                {f.icon}{f.label}
+                {f.label}
               </button>
             ))}
           </div>
-          <span style={{ fontSize: '12px', color: 'var(--text2)', padding: '6px 14px', borderRadius: '20px', background: 'var(--surface)', border: '1px solid var(--surface2)' }}>
+          <span style={{ fontSize: '12px', color: 'var(--text2)' }}>
             {totalCount} videos
           </span>
         </div>
 
-        {/* Category pills from DB (space is reserved so nothing jumps when they load) */}
-        {categories.length === 0 && <div aria-hidden="true" style={{ height: '37px', marginBottom: '18px' }} />}
+        {/* Category chips from DB (space is reserved so nothing jumps when they load) */}
+        {categories.length === 0 && <div aria-hidden="true" style={{ height: '38px', marginBottom: '20px' }} />}
         {categories.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '10px', marginBottom: '18px' }}>
-            <button
-              className="filter-pill"
-              onClick={() => setActiveCategory(null)}
-              style={{
-                padding: '5px 14px', borderRadius: '20px', fontSize: '11px', fontWeight: 700,
-                whiteSpace: 'nowrap', cursor: 'pointer', border: 'none',
-                background: activeCategory === null ? 'rgba(255,61,61,0.15)' : 'var(--surface2)',
-                color: activeCategory === null ? 'var(--accent)' : 'var(--text2)',
-              }}
-            >
-              All
-            </button>
-            {categories.map(cat => (
-              <button
-                key={cat.id}
-                className="filter-pill"
-                onClick={() => setActiveCategory(cat.id)}
-                style={{
-                  padding: '5px 14px', borderRadius: '20px', fontSize: '11px', fontWeight: 700,
-                  whiteSpace: 'nowrap', cursor: 'pointer', border: 'none',
-                  background: activeCategory === cat.id ? 'rgba(255,61,61,0.15)' : 'var(--surface2)',
-                  color: activeCategory === cat.id ? 'var(--accent)' : 'var(--text2)',
-                }}
-              >
-                {cat.name}
-              </button>
-            ))}
+          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '2px', marginBottom: '20px' }}>
+            {[{ id: null, name: 'All' }, ...categories].map(cat => {
+              const on = activeCategory === cat.id
+              return (
+                <button
+                  key={cat.id === null ? 'all' : cat.id}
+                  className="filter-pill"
+                  onClick={() => setActiveCategory(cat.id)}
+                  style={{
+                    padding: '7px 13px', borderRadius: '2px', fontSize: '12px', fontWeight: 700,
+                    whiteSpace: 'nowrap', cursor: 'pointer',
+                    background: on ? 'var(--accent)' : 'transparent',
+                    color: on ? '#fff' : 'var(--text2)',
+                    border: `1px solid ${on ? 'var(--accent)' : 'var(--surface2)'}`,
+                  }}
+                >
+                  {cat.name}
+                </button>
+              )
+            })}
           </div>
         )}
 
         {/* Vault header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.14em', display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <Flame size={13} />The Vault
-          </span>
-          <div style={{ flex: 1, height: '1px', background: 'linear-gradient(90deg,rgba(255,61,61,0.25),transparent)' }} />
-          <button style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--accent)', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>
-            View All<ChevronRight size={14} />
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '18px' }}>
+          <h2 style={{ fontSize: '13px', fontWeight: 900, color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.14em' }}>
+            The Vault
+          </h2>
+          <div style={{ flex: 1, height: '1px', background: 'var(--surface2)' }} />
         </div>
 
         {/* Engagement nudge */}
@@ -647,14 +588,14 @@ export default function Home() {
             <div className="vgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '14px' }}>
               {Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} style={{
-                  borderRadius: '10px', overflow: 'hidden',
+                  borderRadius: '2px', overflow: 'hidden',
                   background: 'var(--surface)',
                   animation: 'pulse 1.5s ease-in-out infinite',
                 }}>
                   <div style={{ paddingBottom: '56.25%', background: 'var(--surface2)' }} />
                   <div style={{ padding: '10px 12px 13px' }}>
-                    <div style={{ height: 12, background: 'var(--surface2)', borderRadius: 4, marginBottom: 8 }} />
-                    <div style={{ height: 10, background: 'var(--surface2)', borderRadius: 4, width: '60%' }} />
+                    <div style={{ height: 12, background: 'var(--surface2)', borderRadius: 2, marginBottom: 8 }} />
+                    <div style={{ height: 10, background: 'var(--surface2)', borderRadius: 2, width: '60%' }} />
                   </div>
                 </div>
               ))}
