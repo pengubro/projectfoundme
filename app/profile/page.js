@@ -25,7 +25,7 @@ const Tab = ({ label, active, onClick, count }) => (
     onClick={onClick}
     style={{
       padding: '10px 20px',
-      borderRadius: '10px',
+      borderRadius: '2px',
       border: 'none',
       cursor: 'pointer',
       fontSize: '0.875rem',
@@ -46,7 +46,7 @@ const Tab = ({ label, active, onClick, count }) => (
         fontSize: '0.7rem',
         fontWeight: 800,
         padding: '1px 7px',
-        borderRadius: '20px',
+        borderRadius: '2px',
       }}>
         {count}
       </span>
@@ -66,7 +66,7 @@ const StatusBadge = ({ status }) => {
       fontSize: '0.65rem', fontWeight: 700,
       textTransform: 'uppercase', letterSpacing: '0.07em',
       color: s.color, background: s.bg,
-      padding: '2px 8px', borderRadius: '20px',
+      padding: '2px 8px', borderRadius: '2px',
       border: `1px solid ${s.color}33`,
     }}>
       {s.label}
@@ -81,7 +81,7 @@ function VideoCard({ video, showStatus }) {
       <div style={{
         background: 'var(--surface)',
         border: '1px solid rgba(255,255,255,0.06)',
-        borderRadius: '14px',
+        borderRadius: '2px',
         overflow: 'hidden',
         transition: 'transform 0.2s, border-color 0.2s',
         cursor: 'pointer',
@@ -118,7 +118,7 @@ function VideoCard({ video, showStatus }) {
               position: 'absolute', bottom: 6, right: 6,
               background: 'rgba(0,0,0,0.85)', color: '#fff',
               fontSize: '0.7rem', fontWeight: 700,
-              padding: '2px 6px', borderRadius: '4px',
+              padding: '2px 6px', borderRadius: '2px',
             }}>
               {fmtDuration(video.duration_seconds)}
             </span>
@@ -212,7 +212,7 @@ function SavedVideos({ supabase, userId }) {
       textAlign: 'center', padding: '4rem 2rem',
       background: 'var(--surface)',
       border: '1px solid rgba(255,255,255,0.06)',
-      borderRadius: '16px',
+      borderRadius: '2px',
     }}>
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" strokeWidth="1.5" style={{ margin: '0 auto 1rem', display: 'block' }}>
         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
@@ -272,7 +272,7 @@ function SubmittedVideos({ supabase, userId }) {
       textAlign: 'center', padding: '4rem 2rem',
       background: 'var(--surface)',
       border: '1px solid rgba(255,255,255,0.06)',
-      borderRadius: '16px',
+      borderRadius: '2px',
     }}>
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" strokeWidth="1.5" style={{ margin: '0 auto 1rem', display: 'block' }}>
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -285,7 +285,7 @@ function SubmittedVideos({ supabase, userId }) {
       </p>
       <Link href="/submit" style={{
         display: 'inline-block', marginTop: '1.25rem',
-        padding: '10px 24px', borderRadius: '10px',
+        padding: '10px 24px', borderRadius: '2px',
         background: 'var(--accent)', color: '#fff',
         fontSize: '0.875rem', fontWeight: 700,
         textDecoration: 'none',
@@ -301,7 +301,7 @@ function SubmittedVideos({ supabase, userId }) {
         <div key={v.id} style={{
           background: 'var(--surface)',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '14px',
+          borderRadius: '2px',
           padding: '1rem 1.25rem',
           display: 'flex',
           gap: '1rem',
@@ -310,7 +310,7 @@ function SubmittedVideos({ supabase, userId }) {
         }}>
           {/* Thumbnail */}
           <div style={{
-            width: 100, height: 60, borderRadius: '8px',
+            width: 100, height: 60, borderRadius: '2px',
             background: 'var(--surface2)', overflow: 'hidden',
             flexShrink: 0, position: 'relative',
           }}>
@@ -341,7 +341,7 @@ function SubmittedVideos({ supabase, userId }) {
                 fontSize: '0.78rem', color: '#ff6b6b',
                 marginTop: '6px',
                 background: 'rgba(255,61,61,0.08)',
-                borderRadius: '6px',
+                borderRadius: '2px',
                 padding: '6px 10px',
               }}>
                 Rejected: {v.rejection_reason}
@@ -351,7 +351,7 @@ function SubmittedVideos({ supabase, userId }) {
 
           {v.status === 'approved' && (
             <Link href={`/video/${v.id}`} style={{
-              padding: '6px 14px', borderRadius: '8px',
+              padding: '6px 14px', borderRadius: '2px',
               background: 'var(--surface2)',
               color: 'var(--text)', fontSize: '0.78rem',
               fontWeight: 600, textDecoration: 'none',
@@ -428,7 +428,7 @@ function Settings({ supabase, profile, onUpdate }) {
     padding: '10px 14px',
     background: 'var(--surface2)',
     border: '1px solid rgba(255,255,255,0.08)',
-    borderRadius: '10px',
+    borderRadius: '2px',
     color: 'var(--text)',
     fontSize: '0.9rem',
     outline: 'none',
@@ -450,7 +450,7 @@ function Settings({ supabase, profile, onUpdate }) {
       <div style={{
         background: 'var(--surface)',
         border: '1px solid rgba(255,255,255,0.06)',
-        borderRadius: '16px',
+        borderRadius: '2px',
         padding: '1.5rem',
       }}>
         <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)', marginBottom: '1.25rem' }}>
@@ -506,7 +506,7 @@ function Settings({ supabase, profile, onUpdate }) {
             padding: '10px 24px',
             background: saved ? '#1baf7a' : 'var(--accent)',
             color: '#fff', border: 'none',
-            borderRadius: '10px', fontSize: '0.875rem',
+            borderRadius: '2px', fontSize: '0.875rem',
             fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
             opacity: saving ? 0.7 : 1,
             transition: 'background 0.2s',
@@ -520,7 +520,7 @@ function Settings({ supabase, profile, onUpdate }) {
       <div style={{
         background: 'var(--surface)',
         border: '1px solid rgba(255,255,255,0.06)',
-        borderRadius: '16px',
+        borderRadius: '2px',
         padding: '1.5rem',
       }}>
         <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)', marginBottom: '1.25rem' }}>
@@ -566,7 +566,7 @@ function Settings({ supabase, profile, onUpdate }) {
             padding: '10px 24px',
             background: 'var(--surface2)',
             color: 'var(--text)', border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '10px', fontSize: '0.875rem',
+            borderRadius: '2px', fontSize: '0.875rem',
             fontWeight: 700, cursor: (pwSaving || !pwNew) ? 'not-allowed' : 'pointer',
             opacity: (pwSaving || !pwNew) ? 0.6 : 1,
           }}
@@ -635,7 +635,7 @@ export default function ProfilePage() {
 
             {/* Avatar */}
             <div style={{
-              width: 80, height: 80, borderRadius: '50%',
+              width: 80, height: 80, borderRadius: '2px',
               background: profile.avatar_url ? 'transparent' : avatarColor,
               overflow: 'hidden', flexShrink: 0,
               border: '3px solid var(--surface2)',
@@ -658,7 +658,7 @@ export default function ProfilePage() {
                 {profile.is_premium && (
                   <span style={{
                     display: 'inline-flex', alignItems: 'center', gap: '4px',
-                    padding: '3px 10px', borderRadius: '20px',
+                    padding: '3px 10px', borderRadius: '2px',
                     background: 'rgba(245,197,24,0.12)',
                     border: '1px solid rgba(245,197,24,0.3)',
                     color: '#f5c518', fontSize: '0.72rem', fontWeight: 800,
@@ -685,8 +685,8 @@ export default function ProfilePage() {
             {!profile.is_premium && (
               <Link href="/premium" style={{
                 padding: '10px 20px',
-                background: 'linear-gradient(135deg, #f5c518, #ff9500)',
-                color: '#000', borderRadius: '10px',
+                background: '#f5c518',
+                color: '#000', borderRadius: '2px',
                 fontSize: '0.825rem', fontWeight: 800,
                 textDecoration: 'none', flexShrink: 0,
                 display: 'flex', alignItems: 'center', gap: '6px',
