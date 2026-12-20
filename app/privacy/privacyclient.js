@@ -143,7 +143,7 @@ export default function PrivacyPage() {
           display: 'inline-flex', alignItems: 'center', gap: '7px',
           background: 'rgba(27,175,122,0.1)',
           border: '1px solid rgba(27,175,122,0.2)',
-          borderRadius: '999px',
+          borderRadius: '2px',
           padding: '5px 14px', marginBottom: '1rem',
         }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1baf7a" strokeWidth="2">
@@ -171,7 +171,7 @@ export default function PrivacyPage() {
           position: 'sticky', top: '80px',
           background: 'var(--surface)',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '16px',
+          borderRadius: '2px',
           padding: '1.25rem',
           display: 'flex', flexDirection: 'column', gap: '2px',
         }}>
@@ -187,7 +187,7 @@ export default function PrivacyPage() {
               fontSize: '0.78rem', fontWeight: active === s.id ? 700 : 500,
               color: active === s.id ? 'var(--accent)' : 'var(--text2)',
               textDecoration: 'none',
-              padding: '5px 8px', borderRadius: '8px',
+              padding: '5px 8px', borderRadius: '2px',
               background: active === s.id ? 'rgba(255,255,255,0.05)' : 'transparent',
               transition: 'all 0.15s', lineHeight: 1.3,
             }}>
@@ -200,7 +200,7 @@ export default function PrivacyPage() {
           <div style={{
             background: 'rgba(27,175,122,0.06)',
             border: '1px solid rgba(27,175,122,0.15)',
-            borderRadius: '14px',
+            borderRadius: '2px',
             padding: '1.25rem 1.5rem',
             fontSize: '0.875rem', color: 'var(--text2)', lineHeight: 1.7,
           }}>
