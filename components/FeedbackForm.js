@@ -72,7 +72,7 @@ export default function FeedbackForm() {
         fontSize: '0.9rem',
         marginBottom: '24px',
       }}>
-        Got a bug? A suggestion? Just vibing and want to say something? We read everything.
+        Found a bug? Got an idea? Something annoying you? Tell us. A real person reads every message.
       </p>
 
       {status === 'success' && (
@@ -85,7 +85,7 @@ export default function FeedbackForm() {
           marginBottom: '20px',
           fontSize: '0.9rem',
         }}>
-          Feedback sent. You are built different. Thank you.
+          Got it. Thank you, that really helps.
         </div>
       )}
 
