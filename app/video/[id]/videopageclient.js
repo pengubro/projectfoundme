@@ -269,7 +269,7 @@ export default function VideoPageClient() {
       </p>
       <Link href="/" style={{
         padding: '10px 24px', background: 'var(--accent)',
-        color: '#fff', borderRadius: '10px', textDecoration: 'none',
+        color: '#fff', borderRadius: '2px', textDecoration: 'none',
         fontSize: '0.875rem', fontWeight: 700,
       }}>
         Back to Home
@@ -281,9 +281,9 @@ export default function VideoPageClient() {
   if (loading) return (
     <div style={{ minHeight: '100vh', background: 'var(--background)', padding: '1.5rem 1.25rem' }}>
       <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
-        <div style={{ paddingBottom: '56.25%', background: 'var(--surface)', borderRadius: '12px', marginBottom: '1rem' }} />
-        <div style={{ height: 28, background: 'var(--surface)', borderRadius: 8, marginBottom: 12, width: '70%' }} />
-        <div style={{ height: 18, background: 'var(--surface)', borderRadius: 8, width: '40%' }} />
+        <div style={{ paddingBottom: '56.25%', background: 'var(--surface)', borderRadius: '2px', marginBottom: '1rem' }} />
+        <div style={{ height: 28, background: 'var(--surface)', borderRadius: 2, marginBottom: 12, width: '70%' }} />
+        <div style={{ height: 18, background: 'var(--surface)', borderRadius: 2, width: '40%' }} />
       </div>
     </div>
   )
@@ -348,7 +348,7 @@ export default function VideoPageClient() {
                 {video.categories && (
                   <span style={{
                     fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase',
-                    letterSpacing: '0.08em', padding: '3px 10px', borderRadius: '20px',
+                    letterSpacing: '0.08em', padding: '3px 10px', borderRadius: '2px',
                     background: 'rgba(255,61,61,0.12)', color: 'var(--accent)',
                     border: '1px solid rgba(255,61,61,0.25)',
                   }}>
@@ -358,7 +358,7 @@ export default function VideoPageClient() {
                 {video.is_premium_only && (
                   <span style={{
                     fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase',
-                    letterSpacing: '0.08em', padding: '3px 10px', borderRadius: '20px',
+                    letterSpacing: '0.08em', padding: '3px 10px', borderRadius: '2px',
                     background: 'rgba(245,197,24,0.15)', color: 'var(--premium)',
                     border: '1px solid rgba(245,197,24,0.3)',
                     display: 'flex', alignItems: 'center', gap: '4px',
@@ -370,7 +370,7 @@ export default function VideoPageClient() {
                 {video.curation_score && (
                   <span style={{
                     fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase',
-                    letterSpacing: '0.08em', padding: '3px 10px', borderRadius: '20px',
+                    letterSpacing: '0.08em', padding: '3px 10px', borderRadius: '2px',
                     background: `${scoreColor}15`, color: scoreColor,
                     border: `1px solid ${scoreColor}40`,
                     display: 'flex', alignItems: 'center', gap: '4px',
@@ -394,7 +394,7 @@ export default function VideoPageClient() {
                   display: 'flex', alignItems: 'flex-start', gap: '10px',
                   background: 'rgba(245,197,24,0.05)',
                   border: '1px solid rgba(245,197,24,0.15)',
-                  borderRadius: '10px', padding: '10px 14px',
+                  borderRadius: '2px', padding: '10px 14px',
                   marginBottom: '0.75rem',
                 }}>
                   <Star size={14} color="#f5c518" fill="#f5c518" style={{ flexShrink: 0, marginTop: '2px' }} />
@@ -427,7 +427,7 @@ export default function VideoPageClient() {
               }}>
                 <button aria-label="Like" aria-pressed={isLiked} onClick={() => handleReaction('like')} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
-                  padding: '0.55rem 1.1rem', borderRadius: '99px',
+                  padding: '0.55rem 1.1rem', borderRadius: '2px',
                   background: isLiked ? 'rgba(255,61,61,0.15)' : 'var(--surface)',
                   border: `1px solid ${isLiked ? 'rgba(255,61,61,0.4)' : 'rgba(255,255,255,0.08)'}`,
                   color: isLiked ? 'var(--accent)' : 'var(--text2)',
@@ -439,7 +439,7 @@ export default function VideoPageClient() {
 
                 <button aria-label="Dislike" aria-pressed={isDisliked} onClick={() => handleReaction('dislike')} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
-                  padding: '0.55rem 1.1rem', borderRadius: '99px',
+                  padding: '0.55rem 1.1rem', borderRadius: '2px',
                   background: isDisliked ? 'rgba(255,255,255,0.08)' : 'var(--surface)',
                   border: `1px solid ${isDisliked ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'}`,
                   color: isDisliked ? 'var(--text)' : 'var(--text2)',
@@ -450,7 +450,7 @@ export default function VideoPageClient() {
 
                 <button onClick={handleSave} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
-                  padding: '0.55rem 1.1rem', borderRadius: '99px',
+                  padding: '0.55rem 1.1rem', borderRadius: '2px',
                   background: saved ? 'rgba(245,197,24,0.1)' : 'var(--surface)',
                   border: `1px solid ${saved ? 'rgba(245,197,24,0.35)' : 'rgba(255,255,255,0.08)'}`,
                   color: saved ? 'var(--premium)' : 'var(--text2)',
@@ -462,7 +462,7 @@ export default function VideoPageClient() {
 
                 <button onClick={handleShare} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
-                  padding: '0.55rem 1.1rem', borderRadius: '99px',
+                  padding: '0.55rem 1.1rem', borderRadius: '2px',
                   background: 'var(--surface)',
                   border: '1px solid rgba(255,255,255,0.08)',
                   color: copied ? '#1baf7a' : 'var(--text2)',
@@ -479,7 +479,7 @@ export default function VideoPageClient() {
                   }
                   style={{
                     display: 'flex', alignItems: 'center', gap: '0.5rem',
-                    padding: '0.55rem 1.1rem', borderRadius: '99px',
+                    padding: '0.55rem 1.1rem', borderRadius: '2px',
                     background: 'var(--surface)',
                     border: '1px solid rgba(255,255,255,0.08)',
                     color: 'var(--text2)',
@@ -497,7 +497,7 @@ export default function VideoPageClient() {
               {video.description && (
                 <div style={{
                   marginTop: '1rem', padding: '1rem 1.25rem',
-                  background: 'var(--surface)', borderRadius: '12px',
+                  background: 'var(--surface)', borderRadius: '2px',
                   border: '1px solid rgba(255,255,255,0.05)',
                 }}>
                   <p style={{ fontSize: '0.9rem', color: 'var(--text2)', lineHeight: 1.7 }}>
@@ -527,21 +527,21 @@ export default function VideoPageClient() {
                     <div
                       style={{
                         display: 'flex', gap: '0.75rem', alignItems: 'flex-start',
-                        padding: '0.6rem', borderRadius: '12px', transition: 'background 0.2s', cursor: 'pointer',
+                        padding: '0.6rem', borderRadius: '2px', transition: 'background 0.2s', cursor: 'pointer',
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'var(--surface)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
                       <div style={{
                         width: '140px', flexShrink: 0, aspectRatio: '16/9',
-                        borderRadius: '8px', overflow: 'hidden', background: 'var(--surface2)', position: 'relative',
+                        borderRadius: '2px', overflow: 'hidden', background: 'var(--surface2)', position: 'relative',
                       }}>
                         {v.thumbnail_url ? (
                           <img src={v.thumbnail_url} alt={v.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
                           <div style={{
                             width: '100%', height: '100%',
-                            background: 'linear-gradient(135deg, var(--surface2), var(--surface))',
+                            background: 'var(--surface2)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                           }}>
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" strokeWidth="1.5">
@@ -552,7 +552,7 @@ export default function VideoPageClient() {
                         <span style={{
                           position: 'absolute', bottom: '4px', right: '4px',
                           background: 'rgba(0,0,0,0.85)', color: '#fff',
-                          fontSize: '0.65rem', fontWeight: 700, padding: '1px 5px', borderRadius: '4px',
+                          fontSize: '0.65rem', fontWeight: 700, padding: '1px 5px', borderRadius: '2px',
                         }}>
                           {formatDuration(v.duration_seconds)}
                         </span>
