@@ -1083,9 +1083,233 @@ function FeedbackPanel({ supabase }) {
 }
 
 // ── Main Admin Page ────────────────────────────────────────────────────────────
+// ── Videos: edit, rate, unpublish or delete anything already on the site ──────
+function VideosPanel({ supabase }) {
+  const [videos, setVideos] = useState([])
+  const [cats, setCats] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [unratedOnly, setUnratedOnly] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  useEffect(() => { load() }, [])
+
+  const load = async () => {
+    setLoading(true)
+    setLoadError('')
+    const [vRes, cRes] = await Promise.all([
+      supabase.from('videos').select('*').order('created_at', { ascending: false }).limit(300),
+      supabase.from('categories').select('id, name').order('name'),
+    ])
+    if (vRes.error) setLoadError('Could not load videos: ' + vRes.error.message)
+    setVideos(vRes.data || [])
+    setCats(cRes.data || [])
+    setLoading(false)
+  }
+
+  const catName = (id) => (cats.find(c => c.id === id) || {}).name || 'No category'
+
+  const filtered = videos.filter(v => {
+    if (search && !String(v.title || '').toLowerCase().includes(search.toLowerCase())) return false
+    if (statusFilter !== 'all' && v.status !== statusFilter) return false
+    if (unratedOnly && v.curation_score != null) return false
+    return true
+  })
+  const unratedCount = videos.filter(v => v.status === 'approved' && v.curation_score == null).length
+
+  const save = async () => {
+    const title = (editing.title || '').trim()
+    if (!title) { setMsg('Title cannot be empty.'); return }
+    if (title.length > 150) { setMsg('Title is too long (150 max).'); return }
+    setSaving(true)
+    setMsg('')
+    const score = editing.curation_score === null || editing.curation_score === '' ? null : Number(editing.curation_score)
+    const { error } = await supabase.from('videos').update({
+      title,
+      category_id: editing.category_id || null,
+      curation_score: score,
+      curation_note: (editing.curation_note || '').trim() || null,
+      is_premium_only: !!editing.is_premium_only,
+      status: editing.status,
+    }).eq('id', editing.id)
+    if (error) setMsg('Could not save: ' + error.message)
+    else { setMsg('Saved.'); setEditing(null); await load() }
+    setSaving(false)
+  }
+
+  const remove = async (v) => {
+    if (!window.confirm(`Delete "${v.title}" for good?\n\nThis also deletes the video and thumbnail files and cannot be undone. To just hide it, set the status to "rejected" instead.`)) return
+    setSaving(true)
+    setMsg('')
+    try {
+      const res = await fetch('/api/admin-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: v.id }),
+      })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) setMsg(j.error || 'Delete failed.')
+      else {
+        setMsg(`Deleted. Files removed: ${j.removed}${j.failed ? `, could not remove ${j.failed} (check R2)` : ''}.`)
+        setEditing(null)
+        await load()
+      }
+    } catch (e) {
+      setMsg('Network error. Nothing was deleted.')
+    }
+    setSaving(false)
+  }
+
+  const field = {
+    width: '100%', padding: '9px 12px', borderRadius: '2px',
+    background: 'var(--surface2)', border: '1px solid rgba(255,255,255,0.08)',
+    color: 'var(--text)', fontSize: '0.875rem', outline: 'none',
+  }
+  const label = { display: 'block', fontSize: '0.72rem', fontWeight: 800, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 6px' }
+  const scoreCol = (n) => (n >= 80 ? '#1baf7a' : n >= 60 ? '#ff9500' : '#ff6b6b')
+  const statusCol = { approved: '#1baf7a', pending: '#ff9500', rejected: '#ff6b6b' }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <SectionTitle>Videos ({videos.length})</SectionTitle>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search title..." style={{ ...field, width: '220px' }} />
+          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={{ ...field, width: 'auto' }}>
+            <option value="all">All statuses</option>
+            <option value="approved">Live</option>
+            <option value="pending">Pending</option>
+            <option value="rejected">Hidden</option>
+          </select>
+          <Btn onClick={() => setUnratedOnly(!unratedOnly)} variant={unratedOnly ? 'primary' : 'default'}>
+            No score ({unratedCount})
+          </Btn>
+          <Btn onClick={load}><RefreshCw size={13} /></Btn>
+        </div>
+      </div>
+
+      <LoadError msg={loadError} />
+      {msg && (
+        <p style={{ margin: '0 0 1rem', padding: '10px 14px', borderRadius: '2px', fontSize: '0.85rem', background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--text)' }}>
+          {msg}
+        </p>
+      )}
+
+      {editing && (
+        <Card style={{ marginBottom: '1.5rem', borderLeft: '3px solid var(--accent)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)' }}>Edit video</h3>
+            <a href={`/video/${editing.id}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.78rem', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              Open page <ExternalLink size={12} />
+            </a>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+            <div>
+              <span style={label}>Title</span>
+              <input value={editing.title || ''} onChange={e => setEditing({ ...editing, title: e.target.value })} maxLength={150} style={field} />
+            </div>
+            <div>
+              <span style={label}>Category</span>
+              <select value={editing.category_id || ''} onChange={e => setEditing({ ...editing, category_id: e.target.value })} style={field}>
+                <option value="">No category</option>
+                {cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <span style={label}>Status</span>
+              <select value={editing.status || 'approved'} onChange={e => setEditing({ ...editing, status: e.target.value })} style={field}>
+                <option value="approved">Live (visible to everyone)</option>
+                <option value="pending">Pending (hidden, waiting)</option>
+                <option value="rejected">Hidden (rejected)</option>
+              </select>
+            </div>
+            <div>
+              <span style={label}>Access</span>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem', color: 'var(--text)', padding: '9px 0' }}>
+                <input type="checkbox" checked={!!editing.is_premium_only} onChange={e => setEditing({ ...editing, is_premium_only: e.target.checked })} />
+                Premium only
+              </label>
+            </div>
+          </div>
+
+          <div style={{ marginTop: '1rem' }}>
+            <span style={label}>
+              Curation score {editing.curation_score != null && <span style={{ color: scoreCol(editing.curation_score), marginLeft: '6px' }}>{editing.curation_score}/100</span>}
+            </span>
+            {editing.curation_score == null ? (
+              <Btn small onClick={() => setEditing({ ...editing, curation_score: 75 })}>Add a score</Btn>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <input type="range" min="0" max="100" step="1" value={editing.curation_score}
+                  onChange={e => setEditing({ ...editing, curation_score: Number(e.target.value) })}
+                  aria-label="Curation score" style={{ flex: 1, accentColor: scoreCol(editing.curation_score) }} />
+                <Btn small onClick={() => setEditing({ ...editing, curation_score: null })}>Remove score</Btn>
+              </div>
+            )}
+          </div>
+
+          <div style={{ marginTop: '1rem' }}>
+            <span style={label}>Curator note (shown on Tonight&apos;s Pick and hover)</span>
+            <textarea value={editing.curation_note || ''} onChange={e => setEditing({ ...editing, curation_note: e.target.value })}
+              maxLength={200} rows={2} style={{ ...field, resize: 'vertical' }} />
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1.25rem', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <Btn variant="primary" onClick={save} disabled={saving}>{saving ? 'Working...' : 'Save'}</Btn>
+              <Btn onClick={() => { setEditing(null); setMsg('') }} disabled={saving}>Cancel</Btn>
+            </div>
+            <Btn variant="danger" onClick={() => remove(editing)} disabled={saving}><Trash2 size={13} /> Delete forever</Btn>
+          </div>
+        </Card>
+      )}
+
+      {loading ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>Loading videos...</p>
+      ) : filtered.length === 0 ? (
+        <p style={{ color: 'var(--text2)', fontSize: '0.9rem' }}>No videos match.</p>
+      ) : (
+        <Card style={{ padding: 0, overflow: 'hidden' }}>
+          {filtered.map((v, i) => (
+            <div key={v.id} style={{
+              display: 'flex', alignItems: 'center', gap: '14px', padding: '10px 14px', flexWrap: 'wrap',
+              borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.06)',
+              background: editing && editing.id === v.id ? 'var(--surface2)' : 'transparent',
+            }}>
+              <div style={{ width: '96px', height: '54px', background: 'var(--surface2)', flexShrink: 0, overflow: 'hidden' }}>
+                {v.thumbnail_url && <img src={v.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />}
+              </div>
+              <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                <p style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.title}</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text2)', marginTop: '3px' }}>
+                  <span style={{ color: statusCol[v.status] || 'var(--text2)', fontWeight: 700 }}>{v.status === 'approved' ? 'Live' : v.status === 'rejected' ? 'Hidden' : v.status}</span>
+                  {' · '}{catName(v.category_id)}
+                  {v.is_premium_only ? ' · Premium' : ''}
+                  {' · '}{fmt(v.view_count)} views
+                  {' · '}{timeAgo(v.created_at)}
+                </p>
+              </div>
+              <div style={{ width: '70px', textAlign: 'right', fontSize: '0.8rem', fontWeight: 800, color: v.curation_score == null ? 'var(--text2)' : scoreCol(v.curation_score) }}>
+                {v.curation_score == null ? 'no score' : `${v.curation_score}/100`}
+              </div>
+              <Btn small onClick={() => { setEditing({ ...v }); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</Btn>
+            </div>
+          ))}
+        </Card>
+      )}
+    </div>
+  )
+}
+
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={15} /> },
   { id: 'queue', label: 'Video Queue', icon: <Video size={15} /> },
+  { id: 'videos', label: 'Videos', icon: <Eye size={15} /> },
   { id: 'reports', label: 'Reports', icon: <Flag size={15} /> },
   { id: 'users', label: 'Users', icon: <Users size={15} /> },
   { id: 'dmca', label: 'DMCA', icon: <FileText size={15} /> },
@@ -1205,6 +1429,7 @@ export default function AdminPage() {
       <div style={{ maxWidth: '1300px', margin: '0 auto', padding: '2rem 1.5rem' }}>
         {tab === 'dashboard' && <Dashboard stats={stats} loading={statsLoading} />}
         {tab === 'queue' && <VideoQueue supabase={supabase} />}
+        {tab === 'videos' && <VideosPanel supabase={supabase} />}
         {tab === 'reports' && <ReportsPanel supabase={supabase} />}
         {tab === 'users' && <UsersPanel supabase={supabase} />}
         {tab === 'dmca' && <DMCAPanel supabase={supabase} />}
