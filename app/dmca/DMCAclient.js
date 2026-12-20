@@ -24,7 +24,7 @@ function StepIndicator({ current }) {
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px',
             }}>
               <div style={{
-                width: 36, height: 36, borderRadius: '50%',
+                width: 36, height: 36, borderRadius: '2px',
                 background: done ? '#1baf7a' : active ? 'var(--accent)' : 'var(--surface2)',
                 border: `2px solid ${done ? '#1baf7a' : active ? 'var(--accent)' : 'rgba(255,255,255,0.1)'}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -77,7 +77,7 @@ const inputStyle = {
   padding: '12px 16px',
   background: 'var(--surface2)',
   border: '1px solid rgba(255,255,255,0.08)',
-  borderRadius: '12px',
+  borderRadius: '2px',
   color: 'var(--text)',
   fontSize: '0.9rem',
   outline: 'none',
@@ -261,14 +261,14 @@ function Step3({ data, setData }) {
               display: 'flex', gap: '14px', alignItems: 'flex-start',
               background: data[c.key] ? 'rgba(27,175,122,0.07)' : 'var(--surface2)',
               border: `1px solid ${data[c.key] ? 'rgba(27,175,122,0.3)' : 'rgba(255,255,255,0.06)'}`,
-              borderRadius: '12px',
+              borderRadius: '2px',
               padding: '14px 16px',
               cursor: 'pointer',
               transition: 'all 0.15s',
             }}
           >
             <div style={{
-              width: 22, height: 22, borderRadius: '6px', flexShrink: 0,
+              width: 22, height: 22, borderRadius: '2px', flexShrink: 0,
               background: data[c.key] ? '#1baf7a' : 'var(--surface)',
               border: `2px solid ${data[c.key] ? '#1baf7a' : 'rgba(255,255,255,0.15)'}`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -308,7 +308,7 @@ function Step3({ data, setData }) {
         <div style={{
           background: 'rgba(255,149,0,0.08)',
           border: '1px solid rgba(255,149,0,0.2)',
-          borderRadius: '10px',
+          borderRadius: '2px',
           padding: '10px 14px',
           fontSize: '0.82rem',
           color: '#ff9500',
@@ -344,7 +344,7 @@ function Step4({ data, onSubmit, submitting, token, setToken, resetKey }) {
 
       <div style={{
         background: 'var(--surface2)',
-        borderRadius: '14px',
+        borderRadius: '2px',
         overflow: 'hidden',
         marginBottom: '1.75rem',
         border: '1px solid rgba(255,255,255,0.06)',
@@ -376,7 +376,7 @@ function Step4({ data, onSubmit, submitting, token, setToken, resetKey }) {
       <div style={{
         background: 'rgba(42,120,214,0.08)',
         border: '1px solid rgba(42,120,214,0.2)',
-        borderRadius: '12px',
+        borderRadius: '2px',
         padding: '14px 16px',
         fontSize: '0.82rem',
         color: '#6faee8',
@@ -397,7 +397,7 @@ function Step4({ data, onSubmit, submitting, token, setToken, resetKey }) {
           padding: '16px',
           background: (submitting || !token) ? 'var(--surface2)' : 'var(--accent)',
           color: (submitting || !token) ? 'var(--text2)' : '#fff',
-          border: 'none', borderRadius: '12px',
+          border: 'none', borderRadius: '2px',
           fontSize: '1rem', fontWeight: 800,
           cursor: (submitting || !token) ? 'not-allowed' : 'pointer',
           transition: 'all 0.2s',
@@ -415,7 +415,7 @@ function SuccessScreen() {
   return (
     <div style={{ textAlign: 'center', padding: '2rem 0' }}>
       <div style={{
-        width: 80, height: 80, borderRadius: '50%',
+        width: 80, height: 80, borderRadius: '2px',
         background: 'rgba(27,175,122,0.12)',
         border: '2px solid rgba(27,175,122,0.3)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -443,7 +443,7 @@ function SuccessScreen() {
         padding: '12px 28px',
         background: 'var(--surface2)',
         color: 'var(--text)',
-        borderRadius: '12px',
+        borderRadius: '2px',
         fontSize: '0.875rem', fontWeight: 700,
         textDecoration: 'none',
         border: '1px solid rgba(255,255,255,0.08)',
@@ -528,7 +528,7 @@ export default function DMCAPage() {
           display: 'inline-flex', alignItems: 'center', gap: '8px',
           background: 'rgba(255,61,61,0.1)',
           border: '1px solid rgba(255,61,61,0.2)',
-          borderRadius: '999px',
+          borderRadius: '2px',
           padding: '5px 14px',
           marginBottom: '1rem',
         }}>
@@ -555,7 +555,7 @@ export default function DMCAPage() {
           <div style={{
             background: 'var(--surface)',
             border: '1px solid rgba(255,255,255,0.06)',
-            borderRadius: '20px',
+            borderRadius: '2px',
             padding: '3rem 2rem',
           }}>
             <SuccessScreen />
@@ -564,7 +564,7 @@ export default function DMCAPage() {
           <div style={{
             background: 'var(--surface)',
             border: '1px solid rgba(255,255,255,0.06)',
-            borderRadius: '20px',
+            borderRadius: '2px',
             padding: '2.5rem 2rem',
           }}>
             <StepIndicator current={step} />
@@ -579,7 +579,7 @@ export default function DMCAPage() {
                 marginTop: '1rem',
                 background: 'rgba(255,61,61,0.08)',
                 border: '1px solid rgba(255,61,61,0.2)',
-                borderRadius: '10px',
+                borderRadius: '2px',
                 padding: '12px 16px',
                 fontSize: '0.85rem',
                 color: '#ff6b6b',
@@ -602,7 +602,7 @@ export default function DMCAPage() {
                       background: 'transparent',
                       color: 'var(--text2)',
                       border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '10px',
+                      borderRadius: '2px',
                       fontSize: '0.875rem', fontWeight: 700,
                       cursor: 'pointer',
                     }}
@@ -618,7 +618,7 @@ export default function DMCAPage() {
                     padding: '10px 28px',
                     background: canNext() ? 'var(--accent)' : 'var(--surface2)',
                     color: canNext() ? '#fff' : 'var(--text2)',
-                    border: 'none', borderRadius: '10px',
+                    border: 'none', borderRadius: '2px',
                     fontSize: '0.875rem', fontWeight: 800,
                     cursor: canNext() ? 'pointer' : 'not-allowed',
                     transition: 'all 0.15s',
