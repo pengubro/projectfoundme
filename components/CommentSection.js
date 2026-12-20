@@ -21,17 +21,28 @@ export default function CommentSection({ videoId, currentUser }) {
     const { data, error } = await supabase
       .from('comments')
       .select(`
-        id, content, created_at, parent_id,
-        profiles:user_id ( username, avatar_url )
+        id, content, created_at, parent_id, user_id
       `)
       .eq('video_id', videoId)
       .eq('is_deleted', false)
       .order('created_at', { ascending: false })
 
     if (!error && data) {
+      // Names and avatars come from the public view (it never exposes admin/premium flags)
+      const ids = [...new Set(data.map(c => c.user_id).filter(Boolean))]
+      const byId = {}
+      if (ids.length) {
+        const { data: people } = await supabase
+          .from('public_profiles')
+          .select('id, username, avatar_url')
+          .in('id', ids)
+        ;(people || []).forEach(p => { byId[p.id] = p })
+      }
+      const all = data.map(c => ({ ...c, profiles: byId[c.user_id] || null }))
+
       // Separate top-level and replies
-      const topLevel = data.filter(c => !c.parent_id)
-      const replies = data.filter(c => c.parent_id)
+      const topLevel = all.filter(c => !c.parent_id)
+      const replies = all.filter(c => c.parent_id)
 
       // Attach replies to their parents
       const withReplies = topLevel.map(c => ({
@@ -105,7 +116,7 @@ export default function CommentSection({ videoId, currentUser }) {
 
   const Avatar = ({ username, size = 36 }) => (
     <div style={{
-      width: size, height: size, borderRadius: '50%', flexShrink: 0,
+      width: size, height: size, borderRadius: '2px', flexShrink: 0,
       background: `hsl(${username?.charCodeAt(0) * 13 % 360}, 60%, 35%)`,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: size * 0.38, fontWeight: 700, color: '#fff',
@@ -129,7 +140,7 @@ export default function CommentSection({ videoId, currentUser }) {
             width: '100%', padding: '0.75rem 1rem',
             background: 'var(--surface2)',
             border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: '12px',
+            borderRadius: '2px',
             color: 'var(--text)',
             fontSize: '0.9rem',
             resize: 'vertical',
@@ -145,7 +156,7 @@ export default function CommentSection({ videoId, currentUser }) {
           <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
             {onCancel && (
               <button type="button" onClick={onCancel} style={{
-                padding: '0.4rem 0.85rem', borderRadius: '8px',
+                padding: '0.4rem 0.85rem', borderRadius: '2px',
                 background: 'transparent', border: '1px solid rgba(255,255,255,0.1)',
                 color: 'var(--text2)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600,
               }}>
@@ -153,7 +164,7 @@ export default function CommentSection({ videoId, currentUser }) {
               </button>
             )}
             <button type="submit" disabled={submitting} style={{
-              padding: '0.4rem 0.85rem', borderRadius: '8px',
+              padding: '0.4rem 0.85rem', borderRadius: '2px',
               background: 'var(--accent)', border: 'none',
               color: '#fff', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 700,
               display: 'flex', alignItems: 'center', gap: '0.35rem',
@@ -201,7 +212,7 @@ export default function CommentSection({ videoId, currentUser }) {
         <div style={{
           textAlign: 'center', padding: '2.5rem',
           background: 'var(--surface)',
-          borderRadius: '16px',
+          borderRadius: '2px',
           border: '1px solid rgba(255,255,255,0.05)',
         }}>
           <MessageSquare size={32} color="var(--text2)" style={{ marginBottom: '0.75rem', opacity: 0.4 }} />
