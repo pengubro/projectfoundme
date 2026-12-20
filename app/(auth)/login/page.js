@@ -54,7 +54,7 @@ export default function LoginPage() {
       <div style={{
         position: 'fixed', top: '20%', left: '50%', transform: 'translateX(-50%)',
         width: '600px', height: '400px', pointerEvents: 'none',
-        background: 'radial-gradient(ellipse, rgba(255,61,61,0.07) 0%, transparent 70%)',
+        background: 'none',
         filter: 'blur(40px)',
       }} />
 
@@ -64,9 +64,9 @@ export default function LoginPage() {
         <div style={{
           background: 'var(--surface)',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '20px',
+          borderRadius: '2px',
           padding: '2rem',
-          boxShadow: '0 40px 80px rgba(0,0,0,0.4)',
+          boxShadow: 'none',
         }}>
           <h1 style={{
             fontSize: '1.4rem', fontWeight: 800, color: 'var(--text)',
@@ -79,7 +79,7 @@ export default function LoginPage() {
             <div style={{
               background: 'rgba(255,61,61,0.1)',
               border: '1px solid rgba(255,61,61,0.3)',
-              borderRadius: '10px',
+              borderRadius: '2px',
               padding: '0.75rem 1rem',
               marginBottom: '1.25rem',
               color: '#ff6b6b',
@@ -111,7 +111,7 @@ export default function LoginPage() {
                   width: '100%', padding: '0.75rem 1rem',
                   background: 'var(--surface2)',
                   border: '1px solid rgba(255,255,255,0.08)',
-                  borderRadius: '10px',
+                  borderRadius: '2px',
                   color: 'var(--text)',
                   fontSize: '0.95rem',
                   outline: 'none',
@@ -149,7 +149,7 @@ export default function LoginPage() {
                     width: '100%', padding: '0.75rem 3rem 0.75rem 1rem',
                     background: 'var(--surface2)',
                     border: '1px solid rgba(255,255,255,0.08)',
-                    borderRadius: '10px',
+                    borderRadius: '2px',
                     color: 'var(--text)',
                     fontSize: '0.95rem',
                     outline: 'none',
@@ -184,12 +184,12 @@ export default function LoginPage() {
                 width: '100%', padding: '0.875rem',
                 background: loading
                   ? 'rgba(255,61,61,0.5)'
-                  : 'linear-gradient(135deg, #ff3d3d, #cc2200)',
-                border: 'none', borderRadius: '12px',
+                  : '#ff3d3d',
+                border: 'none', borderRadius: '2px',
                 color: '#fff', fontSize: '0.95rem', fontWeight: 800,
                 cursor: loading ? 'not-allowed' : 'pointer',
                 marginTop: '0.5rem',
-                boxShadow: loading ? 'none' : '0 8px 24px rgba(255,61,61,0.3)',
+                boxShadow: 'none',
                 transition: 'all 0.2s',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
               }}
