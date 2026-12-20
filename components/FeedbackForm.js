@@ -54,7 +54,7 @@ export default function FeedbackForm() {
     <div style={{
       background: 'var(--surface)',
       border: '1px solid var(--surface2)',
-      borderRadius: '16px',
+      borderRadius: '2px',
       padding: '32px',
       maxWidth: '560px',
       margin: '0 auto',
@@ -79,7 +79,7 @@ export default function FeedbackForm() {
         <div style={{
           background: 'rgba(34,197,94,0.1)',
           border: '1px solid rgba(34,197,94,0.3)',
-          borderRadius: '10px',
+          borderRadius: '2px',
           padding: '12px 16px',
           color: '#22c55e',
           marginBottom: '20px',
@@ -93,7 +93,7 @@ export default function FeedbackForm() {
         <div style={{
           background: 'rgba(239,68,68,0.1)',
           border: '1px solid rgba(239,68,68,0.3)',
-          borderRadius: '10px',
+          borderRadius: '2px',
           padding: '12px 16px',
           color: '#ef4444',
           marginBottom: '20px',
@@ -125,7 +125,7 @@ export default function FeedbackForm() {
                 onClick={() => setType(t)}
                 style={{
                   padding: '6px 16px',
-                  borderRadius: '999px',
+                  borderRadius: '2px',
                   border: '1px solid',
                   borderColor: type === t ? 'var(--accent)' : 'var(--surface2)',
                   background: type === t ? 'var(--accent)' : 'transparent',
@@ -168,7 +168,7 @@ export default function FeedbackForm() {
               width: '100%',
               background: 'var(--background)',
               border: '1px solid var(--surface2)',
-              borderRadius: '10px',
+              borderRadius: '2px',
               padding: '12px 16px',
               color: 'var(--text)',
               fontSize: '0.95rem',
@@ -190,7 +190,7 @@ export default function FeedbackForm() {
             background: 'var(--accent)',
             color: '#fff',
             border: 'none',
-            borderRadius: '10px',
+            borderRadius: '2px',
             fontSize: '1rem',
             fontWeight: '700',
             cursor: status === 'loading' ? 'not-allowed' : 'pointer',
