@@ -70,7 +70,7 @@ export default function AgeGate() {
               flex: '1 1 180px', maxWidth: '220px',
               padding: '1rem 1.5rem', borderRadius: '2px',
               fontWeight: 800, fontSize: '0.98rem', color: '#fff',
-              background: '#ff3d3d', border: '1px solid #ff3d3d', cursor: 'pointer',
+              background: 'var(--accent-fill)', border: '1px solid #ff3d3d', cursor: 'pointer',
             }}
           >
             Yes, I am 18+ -- Enter
