@@ -23,6 +23,30 @@ const parseExtras = (files) => {
   return { qualities, preview }
 }
 
+// Shrinks a picture in the browser before it is uploaded: max 1280 px wide, WebP/JPEG.
+// A multi-megabyte photo becomes a few dozen KB, so every page loads faster for everyone.
+async function shrinkImage(file, maxW = 1280) {
+  try {
+    if (typeof createImageBitmap !== 'function') return file
+    const bmp = await createImageBitmap(file)
+    const scale = Math.min(1, maxW / bmp.width)
+    const w = Math.max(1, Math.round(bmp.width * scale))
+    const h = Math.max(1, Math.round(bmp.height * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h)
+    const toBlob = (type, q) => new Promise((res) => canvas.toBlob(res, type, q))
+    let blob = await toBlob('image/webp', 0.82)
+    let ext = 'webp'
+    if (!blob || blob.type !== 'image/webp') { blob = await toBlob('image/jpeg', 0.85); ext = 'jpg' }
+    if (!blob || blob.size >= file.size) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type })
+  } catch (e) {
+    return file
+  }
+}
+
 const CAT_CACHE_KEY = 'xpengu_categories_v1'
 const DRAFT_KEY = 'xpengu_upload_draft_v1'
 
@@ -186,13 +210,14 @@ export default function SubmitPage() {
     vid.onloadedmetadata = () => { setDuration(Math.round(vid.duration)); setVideoHeight(vid.videoHeight || 0) }
   }
 
-  const handleThumbSelect = (file) => {
+  const handleThumbSelect = async (file) => {
     if (!file || !file.type.startsWith('image/')) {
       setError('Please select a valid image for the thumbnail.')
       return
     }
-    setThumbFile(file)
-    setThumbPreview(URL.createObjectURL(file))
+    const small = await shrinkImage(file)
+    setThumbFile(small)
+    setThumbPreview(URL.createObjectURL(small))
   }
 
   const handleDrop = (e) => {
@@ -353,7 +378,7 @@ export default function SubmitPage() {
               onClick={() => router.push('/')}
               style={{
                 padding: '0.875rem 1.5rem', borderRadius: '2px',
-                background: '#ff3d3d',
+                background: 'var(--accent-fill)',
                 border: 'none', color: '#fff', fontWeight: 700,
                 cursor: 'pointer', fontSize: '0.9rem',
                 boxShadow: 'none',
@@ -417,7 +442,7 @@ export default function SubmitPage() {
               }}>
                 <div style={{
                   height: '100%', width: `${uploadProgress}%`,
-                  background: '#ff3d3d',
+                  background: 'var(--accent-fill)',
                   borderRadius: '2px',
                   transition: 'width 0.4s ease',
                 }} />
@@ -789,7 +814,7 @@ export default function SubmitPage() {
             disabled={loading || step === 'uploading'}
             style={{
               width: '100%', padding: '1rem',
-              background: loading ? 'rgba(255,61,61,0.4)' : '#ff3d3d',
+              background: loading ? 'rgba(255,61,61,0.4)' : 'var(--accent-fill)',
               border: 'none', borderRadius: '2px',
               color: '#fff', fontSize: '1rem', fontWeight: 800,
               cursor: loading ? 'not-allowed' : 'pointer',
