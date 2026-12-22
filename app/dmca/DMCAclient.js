@@ -25,7 +25,7 @@ function StepIndicator({ current }) {
             }}>
               <div style={{
                 width: 36, height: 36, borderRadius: '2px',
-                background: done ? '#1baf7a' : active ? 'var(--accent)' : 'var(--surface2)',
+                background: done ? '#1baf7a' : active ? 'var(--accent-fill)' : 'var(--surface2)',
                 border: `2px solid ${done ? '#1baf7a' : active ? 'var(--accent)' : 'rgba(255,255,255,0.1)'}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 transition: 'all 0.3s',
@@ -395,7 +395,7 @@ function Step4({ data, onSubmit, submitting, token, setToken, resetKey }) {
         style={{
           width: '100%',
           padding: '16px',
-          background: (submitting || !token) ? 'var(--surface2)' : 'var(--accent)',
+          background: (submitting || !token) ? 'var(--surface2)' : 'var(--accent-fill)',
           color: (submitting || !token) ? 'var(--text2)' : '#fff',
           border: 'none', borderRadius: '2px',
           fontSize: '1rem', fontWeight: 800,
@@ -616,7 +616,7 @@ export default function DMCAPage() {
                   disabled={!canNext()}
                   style={{
                     padding: '10px 28px',
-                    background: canNext() ? 'var(--accent)' : 'var(--surface2)',
+                    background: canNext() ? 'var(--accent-fill)' : 'var(--surface2)',
                     color: canNext() ? '#fff' : 'var(--text2)',
                     border: 'none', borderRadius: '2px',
                     fontSize: '0.875rem', fontWeight: 800,
