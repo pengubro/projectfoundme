@@ -107,6 +107,8 @@ export default function SilkBackground({ opacity = 0.6 }) {
 
     const start = () => {
       if (stopped || started) return
+      // Hidden (phones, small windows)? Do nothing at all: no WebGL context, no shader to compile.
+      if (!canvas.clientWidth || !canvas.clientHeight) return
       started = true
       gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' })
       if (!gl) return
@@ -139,7 +141,11 @@ export default function SilkBackground({ opacity = 0.6 }) {
     }
     const parent = canvas.parentElement
     parent && parent.addEventListener('pointermove', onMove, { passive: true })
-    window.addEventListener('resize', () => gl && resize())
+    const onResize = () => {
+      if (gl) resize()
+      else if (!started && !stopped && document.readyState === 'complete') start()
+    }
+    window.addEventListener('resize', onResize)
 
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting }, { threshold: 0 })
     io.observe(canvas)
@@ -159,6 +165,7 @@ export default function SilkBackground({ opacity = 0.6 }) {
       io.disconnect()
       parent && parent.removeEventListener('pointermove', onMove)
       window.removeEventListener('load', kick)
+      window.removeEventListener('resize', onResize)
       const ext = gl && gl.getExtension('WEBGL_lose_context')
       ext && ext.loseContext()
     }
