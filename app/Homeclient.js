@@ -127,10 +127,11 @@ const FILTERS = [
 
 // ── Homepage ───────────────────────────────────────────────────────────────────
 // ── Tonight's Pick: one hand-picked video, changes every night ───────────────
-function TonightsPick() {
-  const [pick, setPick] = useState(undefined) // undefined = loading, null = nothing to show
+function TonightsPick({ initialPick }) {
+  const [pick, setPick] = useState(initialPick === undefined ? undefined : initialPick) // undefined = loading, null = nothing to show
 
   useEffect(() => {
+    if (initialPick !== undefined) return undefined
     let cancelled = false
     fetch('/api/feed?kind=pick')
       .then(r => (r.ok ? r.json() : null))
@@ -182,7 +183,7 @@ function TonightsPick() {
             &ldquo;{pick.curation_note}&rdquo;
           </p>
         )}
-        <span style={{ alignSelf: 'flex-start', marginTop: '2px', background: '#ff3d3d', color: '#fff', fontWeight: 800, fontSize: '0.8rem', padding: '9px 18px', borderRadius: '2px' }}>
+        <span style={{ alignSelf: 'flex-start', marginTop: '2px', background: 'var(--accent-fill)', color: '#fff', fontWeight: 800, fontSize: '0.8rem', padding: '9px 18px', borderRadius: '2px' }}>
           Press play
         </span>
       </div>
@@ -216,7 +217,8 @@ function PersonalRows({ supabase }) {
     let cancelled = false
     const load = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser()
+        const { data: { session } } = await supabase.auth.getSession()
+        const user = session ? session.user : null
         if (!user || cancelled) return
 
         // Saved for later (the Watch Later list), works even with no watch history
@@ -314,17 +316,18 @@ function PersonalRows({ supabase }) {
   )
 }
 
-export default function Home() {
+export default function Home({ initial }) {
   const supabase = createClient()
   const [active, setActive] = useState('All')
   const [mounted, setMounted] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const [videos, setVideos] = useState([])
-  const [categories, setCategories] = useState([])
+  const [videos, setVideos] = useState(initial ? initial.videos : [])
+  const [categories, setCategories] = useState(initial ? initial.categories : [])
   const [activeCategory, setActiveCategory] = useState(null)
-  const [loadingVideos, setLoadingVideos] = useState(true)
+  const [loadingVideos, setLoadingVideos] = useState(!initial)
   const [feedError, setFeedError] = useState('')
-  const [totalCount, setTotalCount] = useState(0)
+  const [totalCount, setTotalCount] = useState(initial ? initial.count : 0)
+  const skipFirstFetch = useRef(!!initial)
 
   const typewriterPhrases = [
     '3 hours across many sites?',
@@ -338,10 +341,12 @@ export default function Home() {
   useEffect(() => {
     setMounted(true)
     setTimeout(() => setLoaded(true), 80)
-    fetchCategories()
+    if (!initial || !initial.categories || initial.categories.length === 0) fetchCategories()
   }, [])
 
   useEffect(() => {
+    // the server already rendered the first page of videos, so don't ask for it again
+    if (skipFirstFetch.current) { skipFirstFetch.current = false; return }
     fetchVideos()
   }, [active, activeCategory])
 
@@ -462,7 +467,7 @@ export default function Home() {
                   {typewriterText}
                   <span style={{
                     display: 'inline-block', width: '4px', height: '0.8em',
-                    background: 'var(--accent)', marginLeft: '4px', verticalAlign: 'middle',
+                    background: 'var(--accent-fill)', marginLeft: '4px', verticalAlign: 'middle',
                     animation: 'cursorBlink 1s step-end infinite',
                   }} />
                 </span>
@@ -522,7 +527,7 @@ export default function Home() {
       {/* ── FILTERS + GRID ───────────────────────────────────────────────────── */}
       <div className="max-w-7xl mx-auto px-4 py-7">
 
-        <TonightsPick />
+        <TonightsPick initialPick={initial ? initial.pick : undefined} />
 
         <PersonalRows supabase={supabase} />
 
@@ -559,7 +564,7 @@ export default function Home() {
                   style={{
                     padding: '7px 13px', borderRadius: '2px', fontSize: '12px', fontWeight: 700,
                     whiteSpace: 'nowrap', cursor: 'pointer',
-                    background: on ? 'var(--accent)' : 'transparent',
+                    background: on ? 'var(--accent-fill)' : 'transparent',
                     color: on ? '#fff' : 'var(--text2)',
                     border: `1px solid ${on ? 'var(--accent)' : 'var(--surface2)'}`,
                   }}
