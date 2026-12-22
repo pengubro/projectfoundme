@@ -41,15 +41,16 @@ const scoreLabel = (score) => {
   return 'Selected'
 }
 
-function useScrollReveal(ref) {
-  const [visible, setVisible] = useState(false)
+function useScrollReveal(ref, startVisible = false) {
+  const [visible, setVisible] = useState(startVisible)
   useEffect(() => {
+    if (startVisible) return undefined
     const obs = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) { setVisible(true); obs.disconnect() }
     }, { threshold: 0.05 })
     if (ref.current) obs.observe(ref.current)
     return () => obs.disconnect()
-  }, [ref])
+  }, [ref, startVisible])
   return visible
 }
 
@@ -63,7 +64,8 @@ export default function VideoCard({ video, index, progress = 0 }) {
   const router = useRouter()
   const wrapRef = useRef(null)
   const [hovered, setHovered] = useState(false)
-  const visible = useScrollReveal(wrapRef)
+  const aboveFold = typeof index === 'number' && index < 6
+  const visible = useScrollReveal(wrapRef, aboveFold)
 
   const onEnter = useCallback(() => setHovered(true), [])
   const onLeave = useCallback(() => setHovered(false), [])
@@ -87,7 +89,6 @@ export default function VideoCard({ video, index, progress = 0 }) {
         onClick={handleClick}
         role="link"
         tabIndex={0}
-        aria-label={video.title}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick() } }}
         onFocus={onEnter}
         onBlur={onLeave}
@@ -106,7 +107,8 @@ export default function VideoCard({ video, index, progress = 0 }) {
             <img
               src={video.thumbnail_url}
               alt={video.title}
-              loading="lazy"
+              loading={aboveFold ? 'eager' : 'lazy'}
+              fetchPriority={index === 0 ? 'high' : undefined}
               decoding="async"
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
             />
@@ -153,7 +155,7 @@ export default function VideoCard({ video, index, progress = 0 }) {
 
           {/* Badges */}
           {isNew(video.created_at) && (
-            <span style={{ ...tag, top: '6px', left: '6px', background: '#1baf7a', color: '#fff' }}>New</span>
+            <span style={{ ...tag, top: '6px', left: '6px', background: '#0f7a55', color: '#fff' }}>New</span>
           )}
           {video.is_premium_only && (
             <span style={{ ...tag, top: '6px', right: '6px', background: '#f5c518', color: '#000' }}>VIP</span>
@@ -165,19 +167,19 @@ export default function VideoCard({ video, index, progress = 0 }) {
           )}
           {progress > 0 && (
             <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '3px', background: 'rgba(255,255,255,0.25)', zIndex: 5 }}>
-              <div style={{ width: `${Math.min(100, Math.round(progress * 100))}%`, height: '100%', background: '#ff3d3d' }} />
+              <div style={{ width: `${Math.min(100, Math.round(progress * 100))}%`, height: '100%', background: 'var(--accent-fill)' }} />
             </div>
           )}
         </div>
 
         {/* Info */}
         <div style={{ padding: '10px 12px 12px' }}>
-          <h3 style={{
+          <h2 style={{
             color: 'var(--text)', fontSize: '13px', fontWeight: 600, lineHeight: 1.4, marginBottom: '8px',
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
           }}>
             {video.title}
-          </h3>
+          </h2>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--text2)' }}>
