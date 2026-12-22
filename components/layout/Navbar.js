@@ -6,8 +6,23 @@ import { useTheme } from 'next-themes'
 import { createClient } from '@/lib/supabase'
 import XPenguLogo from '@/components/xPenguLogo.js'
 import {
-  Sun, Moon, Menu, X, Crown, LogOut, Upload, User, Shield, Heart
+  Sun, Moon, Menu, X, Crown, LogOut, Upload, User, Shield, Heart, Search
 } from 'lucide-react'
+
+function SearchBox({ id, width }) {
+  return (
+    <form action="/search" method="get" role="search" style={{ display: 'flex', width: width || 'auto' }}>
+      <label htmlFor={id} className="sr-only">Search videos</label>
+      <input
+        id={id} name="q" type="search" placeholder="Search videos" maxLength={60} autoComplete="off"
+        style={{ flex: 1, minWidth: 0, padding: '7px 10px', background: 'var(--surface2)', border: '1px solid transparent', borderRight: 'none', borderRadius: '2px 0 0 2px', color: 'var(--text)', fontSize: '0.8rem', outline: 'none' }}
+      />
+      <button type="submit" aria-label="Search" style={{ padding: '0 10px', background: 'var(--surface2)', border: '1px solid transparent', borderLeft: 'none', borderRadius: '0 2px 2px 0', color: 'var(--text2)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+        <Search size={15} />
+      </button>
+    </form>
+  )
+}
 
 export default function Navbar() {
   const { theme, setTheme } = useTheme()
@@ -23,7 +38,8 @@ export default function Navbar() {
   useEffect(() => {
     setMounted(true)
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { session: current } } = await supabase.auth.getSession()
+      const user = current ? current.user : null
       if (user) {
         setUser(user)
         const { data: profile } = await supabase
@@ -37,6 +53,7 @@ export default function Navbar() {
     getUser()
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'INITIAL_SESSION') return // already handled above
       if (session?.user) {
         setUser(session.user)
         const { data: profile } = await supabase
@@ -136,6 +153,7 @@ export default function Navbar() {
           >
             <Heart size={13} fill="currentColor" /> Support
           </Link>
+          <SearchBox id="nav-search" width="190px" />
         </div>
 
         {/* Right side */}
@@ -144,6 +162,7 @@ export default function Navbar() {
           {/* Theme toggle */}
           <button
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             style={{
               padding: '6px', borderRadius: '2px', border: 'none', cursor: 'pointer',
               background: 'var(--surface2)', color: 'var(--text)',
@@ -175,7 +194,7 @@ export default function Navbar() {
               <Link href="/register" className="hidden md:block" style={{
                 padding: '6px 16px', borderRadius: '2px', fontSize: '0.875rem',
                 fontWeight: 700, textDecoration: 'none', color: '#fff',
-                background: 'var(--accent)', transition: 'all 0.2s',
+                background: 'var(--accent-fill)', transition: 'all 0.2s',
               }}
                 onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
                 onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
@@ -288,6 +307,7 @@ export default function Navbar() {
           padding: '1rem',
           display: 'flex', flexDirection: 'column', gap: '4px',
         }}>
+          <div style={{ marginBottom: '8px' }}><SearchBox id="nav-search-m" width="100%" /></div>
           {user && profile && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: '10px',
@@ -321,7 +341,7 @@ export default function Navbar() {
               </Link>
               <Link href="/register" onClick={() => setMenuOpen(false)} style={{
                 flex: 1, padding: '10px', borderRadius: '2px', textAlign: 'center',
-                background: 'var(--accent)', color: '#fff',
+                background: 'var(--accent-fill)', color: '#fff',
                 fontWeight: 700, fontSize: '0.875rem', textDecoration: 'none',
               }}>
                 Sign Up
