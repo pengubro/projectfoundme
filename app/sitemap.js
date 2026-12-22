@@ -12,6 +12,7 @@ export default async function sitemap() {
     { path: '', priority: 1.0, changeFrequency: 'daily' },
     { path: '/premium', priority: 0.5, changeFrequency: 'monthly' },
     { path: '/donate', priority: 0.3, changeFrequency: 'monthly' },
+    { path: '/about', priority: 0.5, changeFrequency: 'monthly' },
     { path: '/compliance', priority: 0.3, changeFrequency: 'yearly' },
     { path: '/terms', priority: 0.2, changeFrequency: 'yearly' },
     { path: '/privacy', priority: 0.2, changeFrequency: 'yearly' },
@@ -24,6 +25,7 @@ export default async function sitemap() {
   }))
 
   let videos = []
+  let categories = []
   try {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -36,6 +38,13 @@ export default async function sitemap() {
       .eq('status', 'approved')
       .order('created_at', { ascending: false })
       .limit(5000)
+    const { data: cats } = await supabase.from('categories').select('slug')
+    categories = (cats || []).filter(c => c.slug).map((c) => ({
+      url: `${BASE}/category/${c.slug}`,
+      lastModified: now,
+      changeFrequency: 'daily',
+      priority: 0.8,
+    }))
     videos = (data || []).map((v) => ({
       url: `${BASE}/video/${v.id}`,
       lastModified: v.created_at ? new Date(v.created_at) : now,
@@ -46,5 +55,5 @@ export default async function sitemap() {
     // if the database hiccups, still serve the static pages
   }
 
-  return [...pages, ...videos]
+  return [...pages, ...categories, ...videos]
 }
