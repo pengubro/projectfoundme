@@ -59,7 +59,7 @@ const Btn = ({ onClick, children, variant = 'default', small, disabled }) => {
     default: { background: 'var(--surface2)', color: 'var(--text)', border: '1px solid rgba(255,255,255,0.08)' },
     success: { background: 'rgba(27,175,122,0.15)', color: '#1baf7a', border: '1px solid rgba(27,175,122,0.3)' },
     danger: { background: 'rgba(255,61,61,0.12)', color: '#ff6b6b', border: '1px solid rgba(255,61,61,0.25)' },
-    primary: { background: 'var(--accent)', color: '#fff', border: 'none' },
+    primary: { background: 'var(--accent-fill)', color: '#fff', border: 'none' },
   }
   return (
     <button
@@ -991,7 +991,7 @@ function FeedbackPanel({ supabase }) {
           {unreadCount > 0 && (
             <span style={{
               marginLeft: '8px',
-              background: 'var(--accent)', color: '#fff',
+              background: 'var(--accent-fill)', color: '#fff',
               fontSize: '0.65rem', fontWeight: 800,
               padding: '2px 7px', borderRadius: '2px',
               verticalAlign: 'middle',
@@ -1012,7 +1012,7 @@ function FeedbackPanel({ supabase }) {
             style={{
               padding: '5px 14px', borderRadius: '2px', border: '1px solid',
               borderColor: filter === f.id ? 'var(--accent)' : 'rgba(255,255,255,0.1)',
-              background: filter === f.id ? 'var(--accent)' : 'transparent',
+              background: filter === f.id ? 'var(--accent-fill)' : 'transparent',
               color: filter === f.id ? '#fff' : 'var(--text2)',
               fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer',
               transition: 'all 0.15s',
@@ -1189,6 +1189,7 @@ function VideosPanel({ supabase }) {
             No score ({unratedCount})
           </Btn>
           <Btn onClick={load}><RefreshCw size={13} /></Btn>
+          <a href="/submit/batch" style={{ display: 'inline-flex', alignItems: 'center', padding: '6px 12px', background: 'var(--accent-fill)', color: '#fff', borderRadius: '2px', fontSize: '0.8rem', fontWeight: 800, textDecoration: 'none' }}>Batch upload</a>
         </div>
       </div>
 
@@ -1306,10 +1307,131 @@ function VideosPanel({ supabase }) {
   )
 }
 
+// ── Insights: what people watch, join and search for ─────────────────────────
+function InsightsPanel({ supabase }) {
+  const [days, setDays] = useState(30)
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = async (d) => {
+    setLoading(true)
+    setError('')
+    const { data: res, error: err } = await supabase.rpc('admin_insights', { p_days: d })
+    if (err) {
+      setError(/admin_insights|function/i.test(err.message)
+        ? 'Insights are not set up yet. Run insights.sql in the Supabase SQL Editor, then refresh.'
+        : 'Could not load insights: ' + err.message)
+      setData(null)
+    } else setData(res)
+    setLoading(false)
+  }
+  useEffect(() => { load(days) }, [days])
+
+  const tile = (label, value, hint) => (
+    <Card style={{ padding: '1rem 1.1rem' }}>
+      <p style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{label}</p>
+      <p style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text)', lineHeight: 1.1, margin: '4px 0 2px' }}>{fmt(value)}</p>
+      {hint && <p style={{ fontSize: '0.72rem', color: 'var(--text2)' }}>{hint}</p>}
+    </Card>
+  )
+
+  const series = data ? data.views_by_day : []
+  const maxViews = Math.max(1, ...series.map(s => s.views))
+  const maxTop = data && data.top_videos.length ? Math.max(1, ...data.top_videos.map(v => v.views)) : 1
+  const heading = { fontSize: '0.8rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text)', marginBottom: '0.75rem' }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
+        <SectionTitle>Insights</SectionTitle>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {[7, 30, 90].map(d => (
+            <Btn key={d} variant={days === d ? 'primary' : 'default'} onClick={() => setDays(d)}>{d} days</Btn>
+          ))}
+          <Btn onClick={() => load(days)}><RefreshCw size={13} /></Btn>
+        </div>
+      </div>
+
+      <LoadError msg={error} />
+      {loading && !data && <p style={{ color: 'var(--text2)' }}>Loading...</p>}
+
+      {data && (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            {tile('Views', data.totals.views, `last ${data.days} days`)}
+            {tile('New members', data.totals.signups, `last ${data.days} days`)}
+            {tile('Searches', data.totals.searches, `${data.totals.zero_searches} found nothing`)}
+            {tile('Videos live', data.totals.videos_live)}
+          </div>
+
+          <Card style={{ marginBottom: '1.25rem' }}>
+            <h3 style={heading}>Views per day</h3>
+            {data.totals.views === 0 ? (
+              <p style={{ color: 'var(--text2)', fontSize: '0.85rem' }}>No views counted yet. Counting starts once the new code is live and insights.sql has been run.</p>
+            ) : (
+              <>
+                <svg viewBox={`0 0 ${series.length * 10} 100`} preserveAspectRatio="none" role="img"
+                  aria-label={`Views per day over the last ${data.days} days`} style={{ width: '100%', height: '140px', display: 'block' }}>
+                  {series.map((s, i) => {
+                    const h = Math.max(1, (s.views / maxViews) * 96)
+                    return <rect key={s.day} x={i * 10 + 1} y={100 - h} width="8" height={h} fill="var(--accent)"><title>{`${s.day}: ${s.views} views`}</title></rect>
+                  })}
+                </svg>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text2)', marginTop: '6px' }}>
+                  <span>{series[0] && series[0].day}</span>
+                  <span>peak {fmt(maxViews)} a day</span>
+                  <span>{series[series.length - 1] && series[series.length - 1].day}</span>
+                </div>
+              </>
+            )}
+          </Card>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+            <Card>
+              <h3 style={heading}>Most watched</h3>
+              {data.top_videos.length === 0 ? <p style={{ color: 'var(--text2)', fontSize: '0.85rem' }}>Nothing yet.</p> : data.top_videos.map(v => (
+                <div key={v.id} style={{ marginBottom: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '0.85rem' }}>
+                    <a href={`/video/${v.id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.title}</a>
+                    <span style={{ color: 'var(--text2)', flexShrink: 0 }}>{fmt(v.views)}</span>
+                  </div>
+                  <div style={{ height: '3px', background: 'var(--surface2)', marginTop: '4px' }}><div style={{ width: `${(v.views / maxTop) * 100}%`, height: '100%', background: 'var(--accent)' }} /></div>
+                </div>
+              ))}
+            </Card>
+
+            <Card style={{ borderLeft: '3px solid #f5c518' }}>
+              <h3 style={heading}>Searched, found nothing</h3>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text2)', marginBottom: '0.75rem' }}>People want these. Upload something that matches and you win those visitors.</p>
+              {data.zero_searches.length === 0 ? <p style={{ color: 'var(--text2)', fontSize: '0.85rem' }}>Nothing missing so far.</p> : data.zero_searches.map(s => (
+                <div key={s.term} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', padding: '5px 0', borderTop: '1px solid var(--surface2)' }}>
+                  <span style={{ color: 'var(--text)' }}>{s.term}</span><span style={{ color: '#f5c518', fontWeight: 700 }}>{s.n}x</span>
+                </div>
+              ))}
+            </Card>
+
+            <Card>
+              <h3 style={heading}>Top searches</h3>
+              {data.top_searches.length === 0 ? <p style={{ color: 'var(--text2)', fontSize: '0.85rem' }}>No searches yet.</p> : data.top_searches.map(s => (
+                <div key={s.term} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', padding: '5px 0', borderTop: '1px solid var(--surface2)' }}>
+                  <span style={{ color: 'var(--text)' }}>{s.term}</span>
+                  <span style={{ color: 'var(--text2)' }}>{s.n}x · {s.avg_results} results</span>
+                </div>
+              ))}
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={15} /> },
   { id: 'queue', label: 'Video Queue', icon: <Video size={15} /> },
   { id: 'videos', label: 'Videos', icon: <Eye size={15} /> },
+  { id: 'insights', label: 'Insights', icon: <TrendingUp size={15} /> },
   { id: 'reports', label: 'Reports', icon: <Flag size={15} /> },
   { id: 'users', label: 'Users', icon: <Users size={15} /> },
   { id: 'dmca', label: 'DMCA', icon: <FileText size={15} /> },
@@ -1364,7 +1486,7 @@ export default function AdminPage() {
             </h1>
             {stats.pending_submissions > 0 && (
               <span style={{
-                background: 'var(--accent)', color: '#fff',
+                background: 'var(--accent-fill)', color: '#fff',
                 fontSize: '0.7rem', fontWeight: 800,
                 padding: '2px 8px', borderRadius: '2px',
               }}>
@@ -1383,7 +1505,7 @@ export default function AdminPage() {
                   display: 'flex', alignItems: 'center', gap: '6px',
                   padding: '7px 14px', borderRadius: '2px', border: 'none',
                   cursor: 'pointer', fontSize: '0.825rem', fontWeight: 600,
-                  background: tab === t.id ? 'var(--accent)' : 'transparent',
+                  background: tab === t.id ? 'var(--accent-fill)' : 'transparent',
                   color: tab === t.id ? '#fff' : 'var(--text2)',
                   transition: 'all 0.15s',
                 }}
@@ -1403,7 +1525,7 @@ export default function AdminPage() {
                 )}
                 {t.id === 'reports' && stats.open_reports > 0 && (
                   <span style={{
-                    background: '#ff3d3d', color: '#fff',
+                    background: 'var(--accent-fill)', color: '#fff',
                     fontSize: '0.65rem', fontWeight: 800,
                     padding: '1px 6px', borderRadius: '2px', marginLeft: '2px',
                   }}>
@@ -1430,6 +1552,7 @@ export default function AdminPage() {
         {tab === 'dashboard' && <Dashboard stats={stats} loading={statsLoading} />}
         {tab === 'queue' && <VideoQueue supabase={supabase} />}
         {tab === 'videos' && <VideosPanel supabase={supabase} />}
+        {tab === 'insights' && <InsightsPanel supabase={supabase} />}
         {tab === 'reports' && <ReportsPanel supabase={supabase} />}
         {tab === 'users' && <UsersPanel supabase={supabase} />}
         {tab === 'dmca' && <DMCAPanel supabase={supabase} />}
