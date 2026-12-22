@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
@@ -32,29 +32,31 @@ const formatDate = (dateStr) => {
   })
 }
 
-export default function VideoPageClient() {
+export default function VideoPageClient({ initial }) {
   const params = useParams()
   const router = useRouter()
   const supabase = createClient()
 
-  const [video, setVideo] = useState(null)
+  const [video, setVideo] = useState(initial ? initial.video : null)
   const [theater, setTheater] = useState(false)
   const [startAt, setStartAt] = useState(0)
-  const [related, setRelated] = useState([])
+  const [related, setRelated] = useState(initial ? initial.related : [])
   const [currentUser, setCurrentUser] = useState(null)
   const [userProfile, setUserProfile] = useState(null)
   const [reaction, setReaction] = useState(null)
-  const [likeCount, setLikeCount] = useState(0)
+  const [likeCount, setLikeCount] = useState(initial ? (initial.video.like_count || 0) : 0)
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
   const [viewLogged, setViewLogged] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!initial)
+  const lastSave = useRef({ t: 0, s: -999 })
   const [notFound, setNotFound] = useState(false)
 
   // Load user
   useEffect(() => {
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { session } } = await supabase.auth.getSession()
+      const user = session ? session.user : null
       if (user) {
         setCurrentUser(user)
         const { data: profile } = await supabase
@@ -84,6 +86,10 @@ export default function VideoPageClient() {
   const saveProgress = useCallback(async ({ seconds, duration, ended }) => {
     if (!currentUser || !video) return
     const done = ended || (duration > 0 && seconds >= duration - 15)
+    // At most one write per 20 seconds unless the video ended or the viewer jumped, so thousands of viewers stay cheap
+    const now = Date.now()
+    if (!done && now - lastSave.current.t < 20000 && Math.abs(seconds - lastSave.current.s) < 30) return
+    lastSave.current = { t: now, s: seconds }
     try {
       await supabase.from('watch_progress').upsert({
         user_id: currentUser.id,
@@ -99,8 +105,42 @@ export default function VideoPageClient() {
   // Load video
   useEffect(() => {
     if (!params?.id) return
+    if (initial && initial.video && String(initial.video.id) === String(params.id)) {
+      loadUserState(initial.video.id)
+      return
+    }
     fetchVideo()
   }, [params?.id])
+
+  // This viewer's own reaction and saved state (public data comes from the server)
+  const loadUserState = async (videoId) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session ? session.user : null
+    if (!user) return
+    const { data: rxn } = await supabase
+      .from('video_reactions')
+      .select('reaction_type')
+      .eq('video_id', videoId)
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (rxn) setReaction(rxn.reaction_type)
+
+    const { data: playlist } = await supabase
+      .from('playlists')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('is_watch_later', true)
+      .maybeSingle()
+    if (playlist) {
+      const { data: pv } = await supabase
+        .from('playlist_videos')
+        .select('id')
+        .eq('playlist_id', playlist.id)
+        .eq('video_id', videoId)
+        .maybeSingle()
+      if (pv) setSaved(true)
+    }
+  }
 
   const fetchVideo = async () => {
     setLoading(true)
@@ -110,7 +150,7 @@ export default function VideoPageClient() {
       .select(`
         id, title, description, video_url, file_url, thumbnail_url,
         duration_seconds, view_count, like_count, is_premium_only,
-        is_admin_curated, created_at, curation_score, curation_note,
+        is_admin_curated, created_at, curation_score, curation_note, category_id,
         categories ( name, slug )
       `)
       .eq('id', params.id)
@@ -149,34 +189,7 @@ export default function VideoPageClient() {
       setRelated(rel || [])
     }
 
-    // Load user reaction if logged in
-    const { data: { user } } = await supabase.auth.getUser()
-    if (user) {
-      const { data: rxn } = await supabase
-        .from('video_reactions')
-        .select('reaction_type')
-        .eq('video_id', params.id)
-        .eq('user_id', user.id)
-        .single()
-      if (rxn) setReaction(rxn.reaction_type)
-
-      // Check if saved
-      const { data: playlist } = await supabase
-        .from('playlists')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('is_watch_later', true)
-        .single()
-      if (playlist) {
-        const { data: pv } = await supabase
-          .from('playlist_videos')
-          .select('id')
-          .eq('playlist_id', playlist.id)
-          .eq('video_id', params.id)
-          .single()
-        if (pv) setSaved(true)
-      }
-    }
+    await loadUserState(v.id)
 
     setLoading(false)
   }
@@ -195,10 +208,14 @@ export default function VideoPageClient() {
     setViewLogged(true)
     // Only add a row. The database adds up the counts in batches every minute,
     // so thousands of viewers never fight over one counter.
-    await supabase.from('video_views').insert({
-      video_id: video.id,
-      user_id: currentUser?.id || null,
-    })
+    try {
+      await fetch('/api/view', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ video_id: video.id }),
+        keepalive: true,
+      })
+    } catch (e) {}
   }, [viewLogged, video, currentUser])
 
   // Handle reaction
@@ -268,7 +285,7 @@ export default function VideoPageClient() {
         This video does not exist or has been removed.
       </p>
       <Link href="/" style={{
-        padding: '10px 24px', background: 'var(--accent)',
+        padding: '10px 24px', background: 'var(--accent-fill)',
         color: '#fff', borderRadius: '2px', textDecoration: 'none',
         fontSize: '0.875rem', fontWeight: 700,
       }}>
@@ -425,7 +442,7 @@ export default function VideoPageClient() {
                 flexWrap: 'wrap', paddingBottom: '1.25rem',
                 borderBottom: '1px solid rgba(255,255,255,0.06)',
               }}>
-                <button aria-label="Like" aria-pressed={isLiked} onClick={() => handleReaction('like')} style={{
+                <button aria-label={`Like, ${formatCount(likeCount)}`} aria-pressed={isLiked} onClick={() => handleReaction('like')} style={{
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
                   padding: '0.55rem 1.1rem', borderRadius: '2px',
                   background: isLiked ? 'rgba(255,61,61,0.15)' : 'var(--surface)',
