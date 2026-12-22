@@ -128,7 +128,7 @@ export default function FeedbackForm() {
                   borderRadius: '2px',
                   border: '1px solid',
                   borderColor: type === t ? 'var(--accent)' : 'var(--surface2)',
-                  background: type === t ? 'var(--accent)' : 'transparent',
+                  background: type === t ? 'var(--accent-fill)' : 'transparent',
                   color: type === t ? '#fff' : 'var(--text2)',
                   fontSize: '0.85rem',
                   cursor: 'pointer',
@@ -187,7 +187,7 @@ export default function FeedbackForm() {
           style={{
             width: '100%',
             padding: '14px',
-            background: 'var(--accent)',
+            background: 'var(--accent-fill)',
             color: '#fff',
             border: 'none',
             borderRadius: '2px',
