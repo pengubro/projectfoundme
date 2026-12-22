@@ -120,7 +120,7 @@ export default function RegisterPage() {
           </p>
           <Link href="/login" style={{
             display: 'inline-block', padding: '0.875rem 2rem',
-            background: '#ff3d3d',
+            background: 'var(--accent-fill)',
             borderRadius: '2px', color: '#fff', fontWeight: 800,
             textDecoration: 'none', fontSize: '0.95rem',
           }}>
