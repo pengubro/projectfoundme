@@ -165,7 +165,7 @@ export default function CommentSection({ videoId, currentUser }) {
             )}
             <button type="submit" disabled={submitting} style={{
               padding: '0.4rem 0.85rem', borderRadius: '2px',
-              background: 'var(--accent)', border: 'none',
+              background: 'var(--accent-fill)', border: 'none',
               color: '#fff', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 700,
               display: 'flex', alignItems: 'center', gap: '0.35rem',
               opacity: submitting ? 0.6 : 1,
@@ -184,9 +184,9 @@ export default function CommentSection({ videoId, currentUser }) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.5rem' }}>
         <MessageSquare size={18} color="var(--accent)" />
-        <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>
+        <h2 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>
           {loading ? 'Comments' : `${comments.reduce((acc, c) => acc + 1 + c.replies.length, 0)} Comments`}
-        </h3>
+        </h2>
       </div>
 
       {/* New comment input */}
