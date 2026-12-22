@@ -95,7 +95,7 @@ export default function ResetPasswordPage() {
               type="submit" disabled={loading}
               style={{
                 width: '100%', padding: '0.875rem',
-                background: loading ? 'rgba(255,61,61,0.5)' : '#ff3d3d',
+                background: loading ? 'rgba(255,61,61,0.5)' : 'var(--accent-fill)',
                 border: 'none', borderRadius: '2px', color: '#fff', fontSize: '0.95rem', fontWeight: 800,
                 cursor: loading ? 'not-allowed' : 'pointer',
                 boxShadow: 'none',
