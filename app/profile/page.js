@@ -30,7 +30,7 @@ const Tab = ({ label, active, onClick, count }) => (
       cursor: 'pointer',
       fontSize: '0.875rem',
       fontWeight: 700,
-      background: active ? 'var(--accent)' : 'transparent',
+      background: active ? 'var(--accent-fill)' : 'transparent',
       color: active ? '#fff' : 'var(--text2)',
       transition: 'all 0.15s',
       display: 'flex',
@@ -286,7 +286,7 @@ function SubmittedVideos({ supabase, userId }) {
       <Link href="/submit" style={{
         display: 'inline-block', marginTop: '1.25rem',
         padding: '10px 24px', borderRadius: '2px',
-        background: 'var(--accent)', color: '#fff',
+        background: 'var(--accent-fill)', color: '#fff',
         fontSize: '0.875rem', fontWeight: 700,
         textDecoration: 'none',
       }}>
@@ -504,7 +504,7 @@ function Settings({ supabase, profile, onUpdate }) {
           disabled={saving}
           style={{
             padding: '10px 24px',
-            background: saved ? '#1baf7a' : 'var(--accent)',
+            background: saved ? '#1baf7a' : 'var(--accent-fill)',
             color: '#fff', border: 'none',
             borderRadius: '2px', fontSize: '0.875rem',
             fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
