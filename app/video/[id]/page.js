@@ -1,22 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
 import VideoPageClient from './videopageclient'
-
-// Generate dynamic metadata per video for Google
-import { cache } from 'react'
-
-const getVideo = cache(async (id) => {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  )
-  const { data } = await supabase
-    .from('videos')
-    .select('title, description, thumbnail_url, curation_score, duration_seconds, created_at, categories(name)')
-    .eq('id', id)
-    .eq('status', 'approved')
-    .single()
-  return data || null
-})
+import { getVideoPage } from '@/lib/feed'
 
 function isoDuration(sec) {
   const n = Math.max(0, Math.round(Number(sec) || 0))
@@ -28,12 +11,14 @@ function isoDuration(sec) {
 
 export async function generateMetadata({ params }) {
   const { id } = await params
-  const video = await getVideo(id)
+  const data = await getVideoPage(id)
+  const video = data && data.video
 
   if (!video) {
     return {
       title: 'Video Not Found',
       description: 'This video could not be found on xPengu.',
+      robots: { index: false, follow: true },
     }
   }
 
@@ -46,6 +31,7 @@ export async function generateMetadata({ params }) {
   return {
     title: video.title, // the layout adds "| xPengu"
     description,
+    alternates: { canonical: `https://xpengu.com/video/${id}` },
     openGraph: {
       title: `${video.title} | xPengu`,
       description,
@@ -53,7 +39,7 @@ export async function generateMetadata({ params }) {
       type: 'video.other',
       images: video.thumbnail_url
         ? [{ url: video.thumbnail_url, width: 1280, height: 720 }]
-        : [{ url: '/og-image.jpg', width: 1200, height: 630 }],
+        : [{ url: '/og-image.jpg', width: 1600, height: 840 }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -66,35 +52,50 @@ export async function generateMetadata({ params }) {
 
 export default async function VideoPage({ params }) {
   const { id } = await params
-  const video = await getVideo(id)
-  let ld = null
+  let data = null
+  try { data = await getVideoPage(id) } catch (e) { data = null }
+  const video = data && data.video
+
+  let graph = null
   if (video) {
-    ld = {
-      '@context': 'https://schema.org',
+    const url = `https://xpengu.com/video/${id}`
+    const org = { '@type': 'Organization', name: 'xPengu', logo: { '@type': 'ImageObject', url: 'https://xpengu.com/icon-512.png' } }
+    const obj = {
       '@type': 'VideoObject',
+      '@id': `${url}#video`,
       name: video.title,
       description: (video.description || `Watch ${video.title} on xPengu. Hand-picked adult content, top 1% only.`).slice(0, 300),
       thumbnailUrl: video.thumbnail_url ? [video.thumbnail_url] : ['https://xpengu.com/og-image.jpg'],
       uploadDate: video.created_at ? new Date(video.created_at).toISOString() : undefined,
       duration: video.duration_seconds ? isoDuration(video.duration_seconds) : undefined,
-      url: `https://xpengu.com/video/${id}`,
+      url,
       isFamilyFriendly: false,
-      publisher: {
-        '@type': 'Organization',
-        name: 'xPengu',
-        logo: { '@type': 'ImageObject', url: 'https://xpengu.com/icon-512.png' },
-      },
+      publisher: org,
+    }
+    if (video.video_url && /^https:\/\//.test(video.video_url) && !video.is_premium_only) obj.contentUrl = video.video_url
+    if (video.categories && video.categories.name) obj.genre = video.categories.name
+    if (video.view_count) obj.interactionStatistic = { '@type': 'InteractionCounter', interactionType: { '@type': 'WatchAction' }, userInteractionCount: video.view_count }
+    const crumbs = [{ name: 'Home', item: 'https://xpengu.com' }]
+    if (video.categories && video.categories.slug) crumbs.push({ name: video.categories.name, item: `https://xpengu.com/category/${video.categories.slug}` })
+    crumbs.push({ name: video.title, item: url })
+    graph = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        obj,
+        { '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.item })) },
+      ],
     }
   }
+
   return (
     <>
-      {ld && (
+      {graph && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}
         />
       )}
-      <VideoPageClient />
+      <VideoPageClient initial={data} />
     </>
   )
 }
