@@ -127,6 +127,11 @@ export default function RootLayout({ children }) {
                   inLanguage: 'en',
                   description: 'Human-curated adult videos. Only the top 1%.',
                   publisher: { '@id': `${BASE_URL}/#organization` },
+                  potentialAction: {
+                    '@type': 'SearchAction',
+                    target: { '@type': 'EntryPoint', urlTemplate: `${BASE_URL}/search?q={search_term_string}` },
+                    'query-input': 'required name=search_term_string',
+                  },
                 },
                 {
                   '@type': 'Organization',
