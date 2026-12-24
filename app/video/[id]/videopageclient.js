@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import VideoPlayer from '@/components/VideoPlayer'
+import AdSlot from '@/components/AdSlot'
 import CommentSection from '@/components/CommentSection'
 import {
   ThumbsUp, ThumbsDown, Bookmark, BookmarkCheck,
@@ -32,7 +33,7 @@ const formatDate = (dateStr) => {
   })
 }
 
-export default function VideoPageClient({ initial }) {
+export default function VideoPageClient({ initial, ads }) {
   const params = useParams()
   const router = useRouter()
   const supabase = createClient()
@@ -523,12 +524,15 @@ export default function VideoPageClient({ initial }) {
                 </div>
               )}
 
+              <AdSlot name="video_below" config={ads} />
+
               <CommentSection videoId={video.id} currentUser={userProfile} />
             </div>
           </div>
 
           {/* RIGHT: Related videos */}
           <div style={{ position: 'sticky', top: '5rem' }}>
+            <div className="ad-sidebar"><AdSlot name="video_side" config={ads} /></div>
             <h2 style={{
               fontSize: '0.8rem', fontWeight: 700, color: 'var(--text2)',
               textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '1rem',
