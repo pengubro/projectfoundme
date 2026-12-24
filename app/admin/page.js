@@ -1,12 +1,7 @@
-'use client'
+]'use client'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
-import {
-  LayoutDashboard, Video, Flag, Users, Shield,
-  Check, X, Eye, Clock, TrendingUp, Crown,
-  AlertTriangle, Trash2, Ban, ChevronDown,
-  RefreshCw, ExternalLink, Mail, FileText, MessageSquare
-} from 'lucide-react'
+import { LayoutDashboard, Video, Flag, Users, Shield, Check, X, Eye, Clock, TrendingUp, Crown, AlertTriangle, Trash2, Ban, ChevronDown, RefreshCw, ExternalLink, Mail, FileText, MessageSquare, Megaphone } from 'lucide-react'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 const fmt = (n) => {
@@ -1427,11 +1422,102 @@ function InsightsPanel({ supabase }) {
   )
 }
 
+// ── Ads: paste a network's code, switch a slot on, done (no redeploy) ──────────
+function AdsPanel({ supabase }) {
+  const [slots, setSlots] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
+  const [savingSlot, setSavingSlot] = useState('')
+
+  const load = async () => {
+    setLoading(true)
+    setError('')
+    const { data, error: err } = await supabase.from('ad_slots').select('*').order('slot')
+    if (err) setError(/ad_slots|relation/i.test(err.message) ? 'Ads are not set up yet. Run ads.sql in the Supabase SQL Editor, then refresh.' : 'Could not load ad slots: ' + err.message)
+    setSlots(data || [])
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [])
+
+  const edit = (slot, changes) => setSlots(list => list.map(s => (s.slot === slot ? { ...s, ...changes, _dirty: true } : s)))
+
+  const save = async (s) => {
+    setSavingSlot(s.slot)
+    setMsg('')
+    if (s.enabled && !(s.snippet || '').trim()) {
+      setMsg(`"${s.label}": paste the network's code before switching it on.`)
+      setSavingSlot('')
+      return
+    }
+    const { error: err } = await supabase.from('ad_slots').update({
+      enabled: !!s.enabled,
+      snippet: s.snippet || '',
+      width: Number(s.width),
+      height: Number(s.height),
+      updated_at: new Date().toISOString(),
+    }).eq('slot', s.slot)
+    if (err) setMsg('Could not save: ' + err.message)
+    else { setMsg(`Saved "${s.label}". Visitors see the change within about a minute.`); await load() }
+    setSavingSlot('')
+  }
+
+  const field = { padding: '8px 10px', borderRadius: '2px', background: 'var(--surface2)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--text)', fontSize: '0.85rem', outline: 'none' }
+
+  return (
+    <div>
+      <SectionTitle>Ads</SectionTitle>
+      <Card style={{ marginBottom: '1.25rem', borderLeft: '3px solid #f5c518' }}>
+        <p style={{ fontSize: '0.85rem', color: 'var(--text)', lineHeight: 1.7, margin: 0 }}>
+          Paste the banner code your ad network gives you into a slot, tick Enabled, save. Nothing shows until you do.
+          Ads never appear before the age gate is passed, never for you (this browser is excluded), and not in the EU, UK or Switzerland until a cookie banner exists.
+          Each ad runs inside a sandboxed frame, so the network's code can never touch xPengu's login or cookies.
+        </p>
+      </Card>
+
+      <LoadError msg={error} />
+      {msg && <p style={{ margin: '0 0 1rem', padding: '10px 14px', borderRadius: '2px', fontSize: '0.85rem', background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--text)' }}>{msg}</p>}
+      {loading && <p style={{ color: 'var(--text2)' }}>Loading...</p>}
+
+      <div style={{ display: 'grid', gap: '1rem' }}>
+        {slots.map(s => (
+          <Card key={s.slot} style={{ borderLeft: `3px solid ${s.enabled ? '#1baf7a' : 'var(--surface2)'}` }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '0.75rem' }}>
+              <div>
+                <p style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text)' }}>{s.label}</p>
+                <p style={{ fontSize: '0.72rem', color: 'var(--text2)' }}>{s.device === 'mobile' ? 'Phones only' : s.device === 'desktop' ? 'Computers and tablets only' : 'Everyone'}</p>
+              </div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', fontWeight: 700, color: s.enabled ? '#1baf7a' : 'var(--text2)' }}>
+                <input type="checkbox" checked={!!s.enabled} onChange={e => edit(s.slot, { enabled: e.target.checked })} />
+                {s.enabled ? 'Enabled' : 'Off'}
+              </label>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text2)' }}>Size</span>
+              <input type="number" value={s.width} onChange={e => edit(s.slot, { width: e.target.value })} style={{ ...field, width: '84px' }} aria-label="Width" />
+              <span style={{ color: 'var(--text2)' }}>x</span>
+              <input type="number" value={s.height} onChange={e => edit(s.slot, { height: e.target.value })} style={{ ...field, width: '84px' }} aria-label="Height" />
+              <span style={{ fontSize: '0.72rem', color: 'var(--text2)' }}>Match the zone size you made at the network (for example 728 x 90 or 300 x 250).</span>
+            </div>
+            <textarea value={s.snippet || ''} onChange={e => edit(s.slot, { snippet: e.target.value })} rows={4}
+              placeholder="Paste the ad code here (the HTML and script tags from your ad network)"
+              style={{ ...field, width: '100%', fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', resize: 'vertical' }} aria-label="Ad code" />
+            <div style={{ marginTop: '0.75rem' }}>
+              <Btn variant="primary" onClick={() => save(s)} disabled={savingSlot === s.slot || !s._dirty}>{savingSlot === s.slot ? 'Saving...' : 'Save'}</Btn>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={15} /> },
   { id: 'queue', label: 'Video Queue', icon: <Video size={15} /> },
   { id: 'videos', label: 'Videos', icon: <Eye size={15} /> },
   { id: 'insights', label: 'Insights', icon: <TrendingUp size={15} /> },
+  { id: 'ads', label: 'Ads', icon: <Megaphone size={15} /> },
   { id: 'reports', label: 'Reports', icon: <Flag size={15} /> },
   { id: 'users', label: 'Users', icon: <Users size={15} /> },
   { id: 'dmca', label: 'DMCA', icon: <FileText size={15} /> },
@@ -1440,6 +1526,8 @@ const TABS = [
 
 export default function AdminPage() {
   const supabase = createClient()
+  // this browser never sees ads, so you don't spoil stats or click your own ads
+  useEffect(() => { try { localStorage.setItem('xp_no_ads', '1') } catch (e) {} }, [])
   const [tab, setTab] = useState('dashboard')
   const [stats, setStats] = useState({})
   const [statsLoading, setStatsLoading] = useState(true)
@@ -1553,6 +1641,7 @@ export default function AdminPage() {
         {tab === 'queue' && <VideoQueue supabase={supabase} />}
         {tab === 'videos' && <VideosPanel supabase={supabase} />}
         {tab === 'insights' && <InsightsPanel supabase={supabase} />}
+        {tab === 'ads' && <AdsPanel supabase={supabase} />}
         {tab === 'reports' && <ReportsPanel supabase={supabase} />}
         {tab === 'users' && <UsersPanel supabase={supabase} />}
         {tab === 'dmca' && <DMCAPanel supabase={supabase} />}
