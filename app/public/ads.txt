@@ -1,0 +1,2 @@
+# ads.txt: paste the lines your ad network gives you here, one per line.
+# Example format (do not use this one): adnetwork.com, 12345, DIRECT, abcdef123456
