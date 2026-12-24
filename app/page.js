@@ -1,6 +1,7 @@
-]import HomeClient from './Homeclient.js'
+import HomeClient from './Homeclient.js'
 import Link from 'next/link'
 import { getHomeData } from '@/lib/feed'
+import { getAdConfig } from '@/lib/ads'
 
 const TITLE = 'xPengu | The Top 1% of Adult Videos, Human-Curated'
 const DESC = 'xPengu is a human-curated adult video site. A real person picks every video, and only the top 1% make it in. Free to watch.'
@@ -36,10 +37,11 @@ export default async function HomePage() {
   // page still loads and the client fetches the feed itself.
   let initial = null
   try { initial = await getHomeData() } catch (e) { initial = null }
+  const ads = await getAdConfig()
 
   return (
     <>
-      <HomeClient initial={initial} />
+      <HomeClient initial={initial} ads={ads} />
       {initial && initial.categories.length > 0 && (
         <nav aria-label="Browse by category" style={{ maxWidth: '1280px', margin: '0 auto', padding: '8px 16px 48px' }}>
           <h2 style={{ fontSize: '13px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'var(--text)', marginBottom: '12px' }}>
