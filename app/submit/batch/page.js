@@ -68,6 +68,9 @@ export default function BatchUploadPage() {
   const [categoryId, setCategoryId] = useState('')
   const [score, setScore] = useState(75)
   const [premium, setPremium] = useState(false)
+  const [sourceType, setSourceType] = useState('original')
+  const [sourceNotes, setSourceNotes] = useState('')
+  const [attest, setAttest] = useState(false)
   const [items, setItems] = useState([])
   const [running, setRunning] = useState(false)
   const [message, setMessage] = useState('')
@@ -146,6 +149,13 @@ export default function BatchUploadPage() {
         if (m && m[1] in f && m[1] !== 'status') { delete f[m[1]]; continue }
         break
       }
+      try {
+        await fetch('/api/video-record', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ file_url: fileUrl, source_type: sourceType, source_notes: sourceNotes.trim(), performers_verified: true }),
+        })
+      } catch (e) {}
       patch(it.id, { status: approved ? 'done' : 'pending', progress: 100 })
     } catch (err) {
       patch(it.id, { status: 'error', error: err.message || 'Upload failed.' })
@@ -154,6 +164,7 @@ export default function BatchUploadPage() {
 
   const start = async () => {
     if (!categoryId) { setMessage('Pick a category first.'); return }
+    if (!attest) { setMessage('Tick the age, consent and rights confirmation first.'); return }
     setMessage('')
     stopRef.current = false
     setRunning(true)
@@ -208,6 +219,26 @@ export default function BatchUploadPage() {
               </label>
             </div>
           </div>
+
+          <div style={{ marginTop: '1.25rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+            <div>
+              <span style={label}>Source of this batch</span>
+              <select value={sourceType} onChange={e => setSourceType(e.target.value)} style={{ ...field, width: '100%' }}>
+                <option value="original">I made it or own it</option>
+                <option value="licensed">Licensed from a producer or studio</option>
+                <option value="contributor">Sent in by a contributor</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <span style={label}>Notes (private): who, contract or reference</span>
+              <input value={sourceNotes} onChange={e => setSourceNotes(e.target.value)} maxLength={500} style={{ ...field, width: '100%' }} />
+            </div>
+          </div>
+          <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', marginTop: '1rem', fontSize: '0.85rem', lineHeight: 1.55, color: 'var(--text)' }}>
+            <input type="checkbox" checked={attest} onChange={e => setAttest(e.target.checked)} style={{ marginTop: '4px' }} />
+            <span>I confirm that everyone in these videos is 18 or older and agreed to be filmed and shared, and that I have the right to publish them. This is saved privately for every video.</span>
+          </label>
 
           <label style={{
             display: 'block', marginTop: '1.25rem', padding: '1.75rem', textAlign: 'center', cursor: 'pointer',
