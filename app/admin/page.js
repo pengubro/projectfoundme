@@ -1087,6 +1087,9 @@ function VideosPanel({ supabase }) {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [unratedOnly, setUnratedOnly] = useState(false)
+  const [records, setRecords] = useState({})
+  const [noRecordOnly, setNoRecordOnly] = useState(false)
+  const [bulk, setBulk] = useState(null)
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
@@ -1096,10 +1099,14 @@ function VideosPanel({ supabase }) {
   const load = async () => {
     setLoading(true)
     setLoadError('')
-    const [vRes, cRes] = await Promise.all([
+    const [vRes, cRes, rRes] = await Promise.all([
       supabase.from('videos').select('*').order('created_at', { ascending: false }).limit(300),
       supabase.from('categories').select('id, name').order('name'),
+      supabase.from('video_records').select('*'),
     ])
+    const rmap = {}
+    ;(rRes.data || []).forEach(r => { rmap[r.video_id] = r })
+    setRecords(rmap)
     if (vRes.error) setLoadError('Could not load videos: ' + vRes.error.message)
     setVideos(vRes.data || [])
     setCats(cRes.data || [])
@@ -1112,8 +1119,10 @@ function VideosPanel({ supabase }) {
     if (search && !String(v.title || '').toLowerCase().includes(search.toLowerCase())) return false
     if (statusFilter !== 'all' && v.status !== statusFilter) return false
     if (unratedOnly && v.curation_score != null) return false
+    if (noRecordOnly && records[v.id]) return false
     return true
   })
+  const noRecordCount = videos.filter(v => !records[v.id]).length
   const unratedCount = videos.filter(v => v.status === 'approved' && v.curation_score == null).length
 
   const save = async () => {
@@ -1131,9 +1140,64 @@ function VideosPanel({ supabase }) {
       is_premium_only: !!editing.is_premium_only,
       status: editing.status,
     }).eq('id', editing.id)
+    let recError = null
+    const r = editing._rec
+    if (!error && r && r.source_type) {
+      const { data: { session } } = await supabase.auth.getSession()
+      const { error: e2 } = await supabase.from('video_records').upsert({
+        video_id: editing.id,
+        source_type: r.source_type,
+        source_notes: (r.source_notes || '').trim().slice(0, 500),
+        performers_verified: !!r.performers_verified,
+        confirmed_at: r.performers_verified ? (r.confirmed_at || new Date().toISOString()) : null,
+        confirmed_by: session ? session.user.id : null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'video_id' })
+      recError = e2
+    }
     if (error) setMsg('Could not save: ' + error.message)
+    else if (recError) setMsg('Video saved, but the source record failed: ' + recError.message + ' (run video-records.sql?)')
     else { setMsg('Saved.'); setEditing(null); await load() }
     setSaving(false)
+  }
+
+  // Fill the record for every video that has none (only if you truly know the source)
+  const fillMissing = async () => {
+    if (!bulk || !bulk.performers_verified) { setMsg('Tick the confirmation first.'); return }
+    const todo = videos.filter(v => !records[v.id])
+    if (todo.length === 0) { setBulk(null); return }
+    setSaving(true)
+    setMsg('')
+    const { data: { session } } = await supabase.auth.getSession()
+    const now = new Date().toISOString()
+    const rows = todo.map(v => ({
+      video_id: v.id, source_type: bulk.source_type, source_notes: (bulk.source_notes || '').trim().slice(0, 500),
+      performers_verified: true, confirmed_at: now, confirmed_by: session ? session.user.id : null, updated_at: now,
+    }))
+    const { error } = await supabase.from('video_records').upsert(rows, { onConflict: 'video_id' })
+    if (error) setMsg('Could not fill records: ' + error.message)
+    else { setMsg(`Filled ${rows.length} records.`); setBulk(null); await load() }
+    setSaving(false)
+  }
+
+  // Download every record as a spreadsheet file (for a lawyer, an ad network or a payment provider)
+  const exportCsv = () => {
+    const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'
+    const head = ['video_id', 'title', 'status', 'uploaded', 'source_type', 'source_notes', 'performers_verified', 'confirmed_at']
+    const lines = [head.join(',')]
+    videos.forEach(v => {
+      const r = records[v.id] || {}
+      lines.push([v.id, v.title, v.status, v.created_at, r.source_type || '', r.source_notes || '', r.performers_verified ? 'yes' : 'no', r.confirmed_at || ''].map(esc).join(','))
+    })
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `xpengu-video-records-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
   }
 
   const remove = async (v) => {
@@ -1183,6 +1247,10 @@ function VideosPanel({ supabase }) {
           <Btn onClick={() => setUnratedOnly(!unratedOnly)} variant={unratedOnly ? 'primary' : 'default'}>
             No score ({unratedCount})
           </Btn>
+          <Btn onClick={() => setNoRecordOnly(!noRecordOnly)} variant={noRecordOnly ? 'primary' : 'default'}>
+            No source ({noRecordCount})
+          </Btn>
+          <Btn onClick={exportCsv}>Export records</Btn>
           <Btn onClick={load}><RefreshCw size={13} /></Btn>
           <a href="/submit/batch" style={{ display: 'inline-flex', alignItems: 'center', padding: '6px 12px', background: 'var(--accent-fill)', color: '#fff', borderRadius: '2px', fontSize: '0.8rem', fontWeight: 800, textDecoration: 'none' }}>Batch upload</a>
         </div>
@@ -1193,6 +1261,34 @@ function VideosPanel({ supabase }) {
         <p style={{ margin: '0 0 1rem', padding: '10px 14px', borderRadius: '2px', fontSize: '0.85rem', background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--text)' }}>
           {msg}
         </p>
+      )}
+
+      {noRecordCount > 0 && !editing && (
+        <Card style={{ marginBottom: '1.25rem', borderLeft: '3px solid #ff9500' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text)', lineHeight: 1.6, margin: 0 }}>
+            {noRecordCount} {noRecordCount === 1 ? 'video has' : 'videos have'} no source record. Ad networks and lawyers will ask where each video came from, so fill these in.
+            {!bulk && <> <button onClick={() => setBulk({ source_type: 'original', source_notes: '', performers_verified: false })} style={{ background: 'none', border: 'none', color: 'var(--accent)', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.85rem', padding: 0 }}>Fill them all at once</button></>}
+          </p>
+          {bulk && (
+            <div style={{ marginTop: '0.9rem', display: 'grid', gap: '0.6rem' }}>
+              <select value={bulk.source_type} onChange={e => setBulk({ ...bulk, source_type: e.target.value })} style={field}>
+                <option value="original">I made it or own it</option>
+                <option value="licensed">Licensed from a producer or studio</option>
+                <option value="contributor">Sent in by a contributor</option>
+                <option value="other">Other</option>
+              </select>
+              <input value={bulk.source_notes} onChange={e => setBulk({ ...bulk, source_notes: e.target.value })} maxLength={500} placeholder="Notes (private): who, contract or reference" style={field} />
+              <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.82rem', color: 'var(--text)', lineHeight: 1.5 }}>
+                <input type="checkbox" checked={bulk.performers_verified} onChange={e => setBulk({ ...bulk, performers_verified: e.target.checked })} style={{ marginTop: '3px' }} />
+                I really know this is true for all {noRecordCount} videos: everyone in them is 18 or older, agreed to it, and I have the right to publish them. If it is not true for some, leave this and edit them one by one.
+              </label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <Btn variant="primary" onClick={fillMissing} disabled={saving}>Save records</Btn>
+                <Btn onClick={() => setBulk(null)} disabled={saving}>Cancel</Btn>
+              </div>
+            </div>
+          )}
+        </Card>
       )}
 
       {editing && (
@@ -1255,6 +1351,24 @@ function VideosPanel({ supabase }) {
               maxLength={200} rows={2} style={{ ...field, resize: 'vertical' }} />
           </div>
 
+          <div style={{ marginTop: '1rem', padding: '0.9rem 1rem', border: '1px solid var(--surface2)', borderRadius: '2px' }}>
+            <span style={label}>Source record (private)</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+              <select value={(editing._rec && editing._rec.source_type) || ''} onChange={e => setEditing({ ...editing, _rec: { ...(editing._rec || {}), source_type: e.target.value } })} style={field}>
+                <option value="">No record yet</option>
+                <option value="original">I made it or own it</option>
+                <option value="licensed">Licensed from a producer or studio</option>
+                <option value="contributor">Sent in by a contributor</option>
+                <option value="other">Other</option>
+              </select>
+              <input value={(editing._rec && editing._rec.source_notes) || ''} onChange={e => setEditing({ ...editing, _rec: { ...(editing._rec || {}), source_notes: e.target.value } })} maxLength={500} placeholder="Who, contract or reference" style={field} />
+            </div>
+            <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.82rem', color: 'var(--text)', marginTop: '0.6rem' }}>
+              <input type="checkbox" checked={!!(editing._rec && editing._rec.performers_verified)} onChange={e => setEditing({ ...editing, _rec: { ...(editing._rec || {}), performers_verified: e.target.checked } })} />
+              Everyone in it is 18+ and consented, and I have the right to publish it
+            </label>
+          </div>
+
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1.25rem', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <Btn variant="primary" onClick={save} disabled={saving}>{saving ? 'Working...' : 'Save'}</Btn>
@@ -1288,12 +1402,13 @@ function VideosPanel({ supabase }) {
                   {v.is_premium_only ? ' · Premium' : ''}
                   {' · '}{fmt(v.view_count)} views
                   {' · '}{timeAgo(v.created_at)}
+                  {!records[v.id] && <span style={{ color: '#ff9500', fontWeight: 700 }}>{' · '}no source record</span>}
                 </p>
               </div>
               <div style={{ width: '70px', textAlign: 'right', fontSize: '0.8rem', fontWeight: 800, color: v.curation_score == null ? 'var(--text2)' : scoreCol(v.curation_score) }}>
                 {v.curation_score == null ? 'no score' : `${v.curation_score}/100`}
               </div>
-              <Btn small onClick={() => { setEditing({ ...v }); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</Btn>
+              <Btn small onClick={() => { setEditing({ ...v, _rec: records[v.id] || { source_type: '', source_notes: '', performers_verified: false } }); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</Btn>
             </div>
           ))}
         </Card>
