@@ -1,9 +1,10 @@
 'use client'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import VideoCard from '@/components/Videocard'
 import SilkBackground from '@/components/SilkBackground'
+import AdSlot from '@/components/AdSlot'
 import Link from 'next/link'
 import { Eye, Clock, Flame, Crown, TrendingUp, Sparkles, Star, ChevronRight, Zap, Lock, Bookmark } from 'lucide-react'
 
@@ -316,7 +317,7 @@ function PersonalRows({ supabase }) {
   )
 }
 
-export default function Home({ initial }) {
+export default function Home({ initial, ads }) {
   const supabase = createClient()
   const [active, setActive] = useState('All')
   const [mounted, setMounted] = useState(false)
@@ -612,7 +613,15 @@ export default function Home({ initial }) {
             </div>
           ) : (
             <div className="vgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '14px' }}>
-              {videos.map((v, i) => <VideoCard key={v.id} video={v} index={i} />)}
+              {videos.map((v, i) => (
+                <Fragment key={v.id}>
+                  <VideoCard video={v} index={i} />
+                  {/* an ad row after every 12th video, only if one is switched on in Admin */}
+                  {(i + 1) % 12 === 0 && i + 1 < videos.length && (
+                    <div style={{ gridColumn: '1 / -1' }}><AdSlot name="home_inline" config={ads} /></div>
+                  )}
+                </Fragment>
+              ))}
             </div>
           )
         )}
