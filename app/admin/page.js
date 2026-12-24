@@ -1,4 +1,4 @@
-]'use client'
+'use client'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
 import { LayoutDashboard, Video, Flag, Users, Shield, Check, X, Eye, Clock, TrendingUp, Crown, AlertTriangle, Trash2, Ban, ChevronDown, RefreshCw, ExternalLink, Mail, FileText, MessageSquare, Megaphone } from 'lucide-react'
