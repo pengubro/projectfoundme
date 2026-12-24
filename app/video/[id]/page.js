@@ -1,5 +1,6 @@
 import VideoPageClient from './videopageclient'
 import { getVideoPage } from '@/lib/feed'
+import { getAdConfig } from '@/lib/ads'
 
 function isoDuration(sec) {
   const n = Math.max(0, Math.round(Number(sec) || 0))
@@ -55,6 +56,7 @@ export default async function VideoPage({ params }) {
   let data = null
   try { data = await getVideoPage(id) } catch (e) { data = null }
   const video = data && data.video
+  const ads = await getAdConfig()
 
   let graph = null
   if (video) {
@@ -95,7 +97,7 @@ export default async function VideoPage({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}
         />
       )}
-      <VideoPageClient initial={data} />
+      <VideoPageClient initial={data} ads={ads} />
     </>
   )
 }
