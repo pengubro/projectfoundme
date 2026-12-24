@@ -128,6 +128,9 @@ export default function SubmitPage() {
   const [dragOver, setDragOver] = useState(false)
   const [curationScore, setCurationScore] = useState(75)
   const [curationNote, setCurationNote] = useState('')
+  const [sourceType, setSourceType] = useState('original')
+  const [sourceNotes, setSourceNotes] = useState('')
+  const [attest, setAttest] = useState(false)
 
   // Auth check
   useEffect(() => {
@@ -234,6 +237,7 @@ export default function SubmitPage() {
     if (!videoFile) { setError('Please select a video file.'); return }
     if (!title.trim()) { setError('Please enter a title.'); return }
     if (!categoryId) { setError('Please select a category.'); return }
+    if (!attest) { setError('Please tick the age, consent and rights confirmation.'); return }
 
     setStep('uploading')
     setUploadStage('video')
@@ -318,6 +322,15 @@ export default function SubmitPage() {
       setAutoApproved(approved)
 
       if (dbError) throw new Error(dbError.message)
+
+      // private record of where this video came from and the consent confirmation
+      try {
+        await fetch('/api/video-record', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ file_url: fileUrl, source_type: isAdmin ? sourceType : 'contributor', source_notes: sourceNotes.trim(), performers_verified: true }),
+        })
+      } catch (e) {}
 
       setUploadProgress(100)
       try { sessionStorage.removeItem(DRAFT_KEY) } catch (e) {}
@@ -777,6 +790,30 @@ export default function SubmitPage() {
               />
             </div>
           )}
+
+          {/* Source and consent record (private, saved for every video) */}
+          <div style={{ border: '1px solid var(--surface2)', borderRadius: '2px', padding: '1rem 1.1rem', background: 'var(--surface)' }}>
+            <p style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.75rem' }}>
+              Where did this video come from?
+            </p>
+            {profile?.is_admin && (
+              <select value={sourceType} onChange={e => setSourceType(e.target.value)} aria-label="Source"
+                style={{ width: '100%', padding: '0.7rem 0.9rem', marginBottom: '0.6rem', background: 'var(--surface2)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '2px', color: 'var(--text)', fontSize: '0.9rem' }}>
+                <option value="original">I made it or own it</option>
+                <option value="licensed">Licensed from a producer or studio</option>
+                <option value="contributor">Sent in by a contributor</option>
+                <option value="other">Other</option>
+              </select>
+            )}
+            <textarea value={sourceNotes} onChange={e => setSourceNotes(e.target.value)} maxLength={500} rows={2}
+              placeholder={profile?.is_admin ? 'Who it is from and any contract or reference. Private, only admins see it.' : 'Where did you get it? Private, only the admin sees this. Optional.'}
+              aria-label="Source notes"
+              style={{ width: '100%', padding: '0.7rem 0.9rem', background: 'var(--surface2)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '2px', color: 'var(--text)', fontSize: '0.88rem', resize: 'vertical', outline: 'none' }} />
+            <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', marginTop: '0.8rem', fontSize: '0.85rem', lineHeight: 1.55, color: 'var(--text)' }}>
+              <input type="checkbox" checked={attest} onChange={e => setAttest(e.target.checked)} style={{ marginTop: '4px' }} />
+              <span>I confirm that everyone in this video is 18 or older and agreed to be filmed and shared, and that I have the right to publish it.</span>
+            </label>
+          </div>
 
           {/* Rules reminder */}
           <div style={{
