@@ -111,6 +111,9 @@ export default function BatchUploadPage() {
   const uploadOne = async (it) => {
     try {
       patch(it.id, { status: 'uploading', progress: 0, error: '' })
+      const { data: { session: live } } = await supabase.auth.getSession()
+      const uid = (live && live.user && live.user.id) || (user && user.id)
+      if (!uid) throw new Error('Your login expired. Sign in again and retry.')
       const total = it.file.size + (it.thumb ? it.thumb.size : 0)
       let done = 0
       let thumbUrl = ''
@@ -131,7 +134,7 @@ export default function BatchUploadPage() {
         thumbnail_url: thumbUrl,
         duration_seconds: it.duration || null,
         category_id: categoryId,
-        submitted_by: user.id,
+        submitted_by: uid,
         is_premium_only: premium,
         status: 'pending',
         is_admin_curated: false,
@@ -143,7 +146,7 @@ export default function BatchUploadPage() {
       let approved = false
       for (let i = 0; i < 3; i++) {
         const { data: upd, error: upErr } = await supabase.from('videos').update(f)
-          .eq('file_url', fileUrl).eq('submitted_by', user.id).select('id')
+          .eq('file_url', fileUrl).eq('submitted_by', uid).select('id')
         if (!upErr) { approved = (upd || []).length > 0; if (approved) patch(it.id, { videoId: upd[0].id }); break }
         const m = upErr.message.match(/'(\w+)' column/) || upErr.message.match(/column \w+\.(\w+)/)
         if (m && m[1] in f && m[1] !== 'status') { delete f[m[1]]; continue }
