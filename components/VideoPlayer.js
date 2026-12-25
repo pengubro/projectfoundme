@@ -188,7 +188,7 @@ export default function VideoPlayer({ src, sources, title, poster, onPlay, onPro
       >
         <video
           playsInline
-          preload="metadata"
+          preload="auto"
           poster={poster || ''}
           style={{ width: '100%', display: 'block' }}
         >
