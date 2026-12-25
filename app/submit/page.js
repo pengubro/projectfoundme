@@ -47,6 +47,27 @@ async function shrinkImage(file, maxW = 1280) {
   }
 }
 
+// Grab the frame the <video> is showing right now as a small WebP (JPEG if the browser can't)
+async function frameToFile(videoEl, baseName, maxW = 1280) {
+  try {
+    if (!videoEl || !videoEl.videoWidth) return null
+    const scale = Math.min(1, maxW / videoEl.videoWidth)
+    const w = Math.max(1, Math.round(videoEl.videoWidth * scale))
+    const h = Math.max(1, Math.round(videoEl.videoHeight * scale))
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    c.getContext('2d').drawImage(videoEl, 0, 0, w, h)
+    const toBlob = (type, q) => new Promise((res) => c.toBlob(res, type, q))
+    let blob = await toBlob('image/webp', 0.82)
+    let ext = 'webp'
+    if (!blob || blob.type !== 'image/webp') { blob = await toBlob('image/jpeg', 0.85); ext = 'jpg' }
+    return blob ? new File([blob], (baseName || 'frame') + '-thumb.' + ext, { type: blob.type }) : null
+  } catch (e) {
+    return null
+  }
+}
+
 const CAT_CACHE_KEY = 'xpengu_categories_v1'
 const DRAFT_KEY = 'xpengu_upload_draft_v1'
 
@@ -129,6 +150,10 @@ export default function SubmitPage() {
   const [curationScore, setCurationScore] = useState(75)
   const [curationNote, setCurationNote] = useState('')
   const [sourceType, setSourceType] = useState('original')
+  const scrubRef = useRef(null)
+  const autoThumbDone = useRef(false)
+  const [scrubPos, setScrubPos] = useState(0)
+  const [frameBusy, setFrameBusy] = useState(false)
   const [sourceNotes, setSourceNotes] = useState('')
   const [attest, setAttest] = useState(false)
 
@@ -136,7 +161,8 @@ export default function SubmitPage() {
   useEffect(() => {
     const init = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser()
+        const { data: { session } } = await supabase.auth.getSession()
+        const user = session ? session.user : null
         if (!user) { router.push('/login'); return }
         setUser(user)
         const { data: profile } = await supabase
@@ -211,6 +237,35 @@ export default function SubmitPage() {
     const vid = document.createElement('video')
     vid.src = url
     vid.onloadedmetadata = () => { setDuration(Math.round(vid.duration)); setVideoHeight(vid.videoHeight || 0) }
+    autoThumbDone.current = false
+    setScrubPos(0)
+  }
+
+  // Once the preview video can show a frame, grab one at 20% as the thumbnail
+  // (unless the person already picked or uploaded one).
+  const onScrubReady = (e) => {
+    const v = e.currentTarget
+    if (autoThumbDone.current || thumbFile || !v.duration) return
+    autoThumbDone.current = true
+    const t = Math.min(Math.max(v.duration * 0.2, 1), Math.max(v.duration - 1, 0))
+    v.currentTime = t
+    setScrubPos(t)
+  }
+  const onScrubSeeked = async (e) => {
+    const v = e.currentTarget
+    if (!autoThumbDone.current || thumbFile || frameBusy) return
+    if (v.dataset.manual === '1') return // manual picks use the button
+    const f = await frameToFile(v, (videoFile && videoFile.name.replace(/\.[^.]+$/, '')) || 'video')
+    if (f && !thumbFile) { setThumbFile(f); setThumbPreview(URL.createObjectURL(f)) }
+  }
+  const useThisFrame = async () => {
+    const v = scrubRef.current
+    if (!v) return
+    setFrameBusy(true)
+    const f = await frameToFile(v, (videoFile && videoFile.name.replace(/\.[^.]+$/, '')) || 'video')
+    if (f) { setThumbFile(f); setThumbPreview(URL.createObjectURL(f)); setError('') }
+    else setError('Could not grab that frame. Try another spot or upload an image.')
+    setFrameBusy(false)
   }
 
   const handleThumbSelect = async (file) => {
@@ -238,6 +293,11 @@ export default function SubmitPage() {
     if (!title.trim()) { setError('Please enter a title.'); return }
     if (!categoryId) { setError('Please select a category.'); return }
     if (!attest) { setError('Please tick the age, consent and rights confirmation.'); return }
+
+    // read the login fresh (the page may have been open a long time)
+    const { data: { session: liveSession } } = await supabase.auth.getSession()
+    const uid = (liveSession && liveSession.user && liveSession.user.id) || (user && user.id)
+    if (!uid) { setError('Your login expired. Please sign in again, then try once more.'); return }
 
     setStep('uploading')
     setUploadStage('video')
@@ -285,7 +345,7 @@ export default function SubmitPage() {
         thumbnail_url: thumbnailUrl,
         duration_seconds: duration,
         category_id: categoryId,
-        submitted_by: user.id,
+        submitted_by: uid,
         is_premium_only: false,
         ...(rends.length > 1 ? { renditions: rends } : {}),
         ...(urls.preview ? { preview_url: urls.preview } : {}),
@@ -312,7 +372,7 @@ export default function SubmitPage() {
         const f = { status: 'approved', is_admin_curated: true, reviewed_at: new Date().toISOString(), curation_score: curationScore, curation_note: curationNote.trim() || null }
         for (let i = 0; i < 4; i++) {
           const { data: upd, error: upErr } = await supabase.from('videos').update(f)
-            .eq('file_url', fileUrl).eq('submitted_by', user.id).select('id')
+            .eq('file_url', fileUrl).eq('submitted_by', uid).select('id')
           if (!upErr) { approved = (upd || []).length > 0; break }
           const m = upErr.message.match(/'(\w+)' column/) || upErr.message.match(/column \w+\.(\w+)/)
           if (m && m[1] in f && m[1] !== 'status') { delete f[m[1]]; continue }
@@ -569,8 +629,38 @@ export default function SubmitPage() {
               color: 'var(--text2)', marginBottom: '0.6rem',
               textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>
-              Thumbnail <span style={{ color: 'var(--text2)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional but recommended)</span>
+              Thumbnail <span style={{ color: 'var(--text2)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(picked from your video, or upload your own)</span>
             </label>
+
+            {videoPreview && (
+              <div style={{ marginBottom: '1rem' }}>
+                <video
+                  ref={scrubRef}
+                  src={videoPreview}
+                  muted
+                  playsInline
+                  preload="auto"
+                  onLoadedData={onScrubReady}
+                  onSeeked={onScrubSeeked}
+                  style={{ width: '100%', maxWidth: '420px', aspectRatio: '16/9', background: '#000', display: 'block', borderRadius: '2px' }}
+                />
+                <input
+                  type="range" min="0" max={Math.max(1, duration || 1)} step="0.1" value={scrubPos}
+                  aria-label="Pick a frame from your video"
+                  onChange={e => { const t = Number(e.target.value); setScrubPos(t); if (scrubRef.current) { scrubRef.current.dataset.manual = '1'; scrubRef.current.currentTime = t } }}
+                  style={{ width: '100%', maxWidth: '420px', marginTop: '8px', accentColor: 'var(--accent)' }}
+                />
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '6px', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={useThisFrame} disabled={frameBusy}
+                    style={{ padding: '8px 14px', background: 'var(--accent-fill)', color: '#fff', border: 'none', borderRadius: '2px', fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer' }}>
+                    {frameBusy ? 'Saving...' : 'Use this frame'}
+                  </button>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text2)' }}>
+                    Slide to the moment you like, then press the button. A frame is picked for you automatically if you do nothing.
+                  </span>
+                </div>
+              </div>
+            )}
 
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
               {thumbPreview && (
@@ -598,7 +688,7 @@ export default function SubmitPage() {
                 onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'}
               >
                 <Upload size={15} />
-                {thumbPreview ? 'Change thumbnail' : 'Upload thumbnail'}
+                {thumbPreview ? 'Upload a different image' : 'Or upload your own image'}
               </button>
             </div>
             <input
