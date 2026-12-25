@@ -68,7 +68,7 @@ export default async function VideoPage({ params }) {
       name: video.title,
       description: (video.description || `Watch ${video.title} on xPengu. Hand-picked adult content, top 1% only.`).slice(0, 300),
       thumbnailUrl: video.thumbnail_url ? [video.thumbnail_url] : ['https://xpengu.com/og-image.jpg'],
-      uploadDate: video.created_at ? new Date(video.created_at).toISOString() : undefined,
+      uploadDate: video.created_at && !isNaN(new Date(video.created_at).getTime()) ? new Date(video.created_at).toISOString() : undefined,
       duration: video.duration_seconds ? isoDuration(video.duration_seconds) : undefined,
       url,
       isFamilyFriendly: false,
