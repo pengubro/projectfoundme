@@ -47,7 +47,7 @@ export default async function sitemap() {
     }))
     videos = (data || []).map((v) => ({
       url: `${BASE}/video/${v.id}`,
-      lastModified: v.created_at ? new Date(v.created_at) : now,
+      lastModified: (() => { const d = v.created_at ? new Date(v.created_at) : null; return d && !isNaN(d.getTime()) ? d : now })(),
       changeFrequency: 'weekly',
       priority: 0.7,
     }))
